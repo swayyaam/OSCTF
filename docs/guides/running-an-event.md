@@ -3,7 +3,10 @@
 A start-to-finish timeline for hosting a CTF on OSCTF. Assumes you have completed
 [`install.md`](install.md) and can log in as the admin.
 
-## 1. Configure the event (days before)
+## 1. Configure the site and event (days before)
+
+**Admin → Site.** Set your site name, logo, accent color, home page content and footer, whether
+sign-up is open, and the maximum team size. Changes apply straight away.
 
 **Admin → Event.** Set the name, a markdown description (shown on the landing
 page), and the start/end times. **All times are UTC** — the pickers are
@@ -44,8 +47,8 @@ moves.
 
 ## 4. Open registration / go live
 
-Registration is open by default (`OSCTF_REGISTRATION_OPEN=true`). To gate it, set
-that to `false` and flip it on when you're ready.
+Sign-up is open by default. To gate it, close it under **Admin → Site** and open it when
+you're ready. `OSCTF_REGISTRATION_OPEN` only sets the starting value.
 
 At the start time the board unlocks automatically — no manual step. The event
 phase transition is pushed to connected clients (the board unlocks without a
@@ -95,8 +98,8 @@ Clearing Freeze unfreezes the board and jumps it to live.
 At the end time the board moves to the `ended` phase. Submissions stop counting
 (the event window is enforced server-side).
 
-Challenge containers are **not** stopped automatically — organizers often keep
-them up for practice. To tear them down:
+Per-team challenge instances are stopped automatically once the event ends. **Shared**
+challenge containers are not — organizers often keep them up for practice. To tear them down:
 
 ```bash
 docker ps --filter label=osctf.managed=true         # see what's running

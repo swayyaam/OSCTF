@@ -257,10 +257,10 @@ Split out from v0.3 because it is a **separate product surface**: it depends on 
 
 ## Phase 4 — Scale (v0.4–v0.x)
 
-**Theme: the same code, from one server to a cluster.** Likely two releases:
+**Theme: the same code, from one server to a cluster.** Two releases, independent of each other; v0.5 is planned first:
 
 - **v0.4 — Kubernetes runtime:** a K8s backend for the challenge runtime interface, the operator (challenge/instance CRDs), Helm charts, horizontal scaling of the API behind a load balancer, externalized state (managed Postgres/Redis support)
-- **v0.5 — Multi-event:** multiple concurrent events on one deployment, org/tenant boundaries, per-event isolation of challenges, teams, and scoreboards
+- **v0.5 — Several events:** many events on one deployment, each with its own challenges, teams, scoreboard and organizers. Accounts are shared across the site; there are no separate organizations or tenants. See [`v0.5/`](v0.5/README.md)
 
 **Exit criterion:** one deployment serves a 1,000+ participant event on Kubernetes while a second, smaller event runs concurrently — with no code differences from the compose-based single-server path.
 

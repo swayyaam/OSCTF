@@ -11,13 +11,13 @@ This directory holds the vision and the per-version build specifications for the
 |---|---|---|---|
 | **v0.1** | MVP — one person hosts a real CTF for ~100 players on one server | ✅ **Built & shipped (`v0.1.0`)** | [`v0.1/`](v0.1/README.md) |
 | **v0.2** | Dynamic per-team instances + scheduler | ✅ **Built & shipped (`v0.2.0`)** | [`v0.2/`](v0.2/README.md) |
-| **v0.3** | Extensibility: plugin system + stable API v1 (with API tokens) | ✅ **Spec complete, ready to build** | [`v0.3/`](v0.3/README.md) |
-| **v0.3.1** | Client tooling: the `osctf` CLI + MCP server over API v1 | ✅ **Spec complete, ready to build** | [`v0.3.1/`](v0.3.1/README.md) |
+| **v0.3** | Extensibility: plugin system + stable API v1 (with API tokens) | ✅ **Built & shipped (`v0.3.0`)** | [`v0.3/`](v0.3/README.md) |
+| **v0.3.1** | Client tooling: the `osctf` CLI + MCP server over API v1 | 🔨 **In progress** — CLI merged; MCP server built on `feat/v031-mcp`, not merged | [`v0.3.1/`](v0.3.1/README.md) |
 | v0.4 | Kubernetes runtime + operator, horizontal scale | 🕓 Planned (stub) | [`v0.4/`](v0.4/README.md) |
-| v0.5 | Multi-event / multi-tenancy | 🕓 Planned (stub) | [`v0.5/`](v0.5/README.md) |
+| v0.5 | Several events per install, with an organizer role | 📝 In design — step 1 specified; does not wait for v0.4 | [`v0.5/`](v0.5/README.md) |
 | v1.0 | Stability promise + ecosystem (marketplace, SDKs, themes, AI) | 🕓 Planned (stub) | [`v1.0/`](v1.0/README.md) |
 
-The theme/scope/exit-criterion for every version comes from the roadmap in [`project-desc.md`](project-desc.md#L184). The stub directories restate their version's slice of that roadmap; they are **not** yet build-ready — writing a version's detailed spec (the way `v0.1/` is written) is the first task of starting that version.
+The theme/scope/exit-criterion for every version comes from the roadmap in [`project-desc.md`](project-desc.md#roadmap). The stub directories (v0.4, v1.0) restate their version's slice of that roadmap; they are **not** yet build-ready — writing a version's detailed spec (the way `v0.1/` is written) is the first task of starting that version.
 
 ## Conventions across versions
 
@@ -27,5 +27,6 @@ The theme/scope/exit-criterion for every version comes from the roadmap in [`pro
 
 ## Where to start
 
-- **Building the MVP now?** Go to [`v0.1/README.md`](v0.1/README.md) and follow its kickoff prompt.
+- **Hosting OSCTF?** Start with [`guides/install.md`](guides/install.md), or [`guides/hosting.md`](guides/hosting.md) for other setups.
+- **Working on several events?** Read [`v0.5/README.md`](v0.5/README.md) and its step 1 spec.
 - **Planning a later version?** Open its stub directory, read the scope it inherits from the roadmap, then expand it into full topic docs following the v0.1 template.

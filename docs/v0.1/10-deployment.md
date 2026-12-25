@@ -49,7 +49,7 @@ Named volumes: `pgdata`, `miniodata`.
 | `OSCTF_REGISTRATION_OPEN` | `true` | — | Used until an admin changes sign-up under Admin → Site |
 | `OSCTF_TEAM_MAX_SIZE` | `4` | — | Used until an admin changes it under Admin → Site |
 | `OSCTF_MAX_ATTACHMENT_MB` | `100` | — | |
-| `OSCTF_PORT_RANGE_START` / `OSCTF_PORT_RANGE_END` | `30000` / `30999` | — | Challenge host ports — **must be reachable/open on the host firewall**; the install guide says so |
+| `OSCTF_PORT_RANGE_START` / `OSCTF_PORT_RANGE_END` | `30000` / `32767` | — | Challenge host ports — **must be reachable/open on the host firewall**; the install guide says so |
 | `OSCTF_RUNTIME` | `docker` | — | Where container challenges run: `docker`, or `none` for a host without Docker ([hosting guide](../guides/hosting.md)) |
 | `OSCTF_DOCKER_HOST` | *(empty = SDK default)* | — | Alternate docker endpoint |
 | `OSCTF_SEED_EXAMPLES` | `true` | — | Seed the 8 example challenges on first boot |

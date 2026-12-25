@@ -60,7 +60,7 @@ A team cannot even tell whether another team has an instance: pinned by
 (stop/extend/detail against a challenge another team has running is byte-identical to one nobody
 does) and `handlers/instances_scheduler_integration_test.go :: TestPerTeamInstanceEndpointsIntegration`.
 
-**The scoreboard and other data during a freeze — Mitigated.** During a freeze, non-admins are
+**The scoreboard and other data during a freeze — Mitigated, with one known gap.** During a freeze, non-admins are
 served the frozen snapshot, captured **exactly once** via Redis `SETNX` so a later racing recompute
 cannot overwrite it and leak post-freeze solves (`scoreboard/service.go:156`, `MaybeSnapshotFreeze`
 `:267`). Public team/user pages filter solves through `freezeHidesSolvesAfter`
@@ -72,6 +72,12 @@ pre-freeze only. Pinned by
 freeze snapshot is the one piece of Redis state whose loss is *not* silently recoverable — a
 transient read failure fails closed to last-known-state rather than serving a live board
 (`TestFreezeTransientReadWithoutCacheFailsClosed`).
+
+**Known gap:** that fail-closed rule covers the team and user pages, not the scoreboard itself.
+`scoreboard.Service.frozen` returns "not frozen" when the event cannot be read, so a database failure
+during a freeze can serve the live board to non-admins, over REST and WebSocket. Found by code review
+and not yet reproduced. The fix is the first part of
+[`docs/v0.5/01-event-foundation.md`](docs/v0.5/01-event-foundation.md).
 
 **Admin routes — Mitigated, fail-closed.** `requireAdmin` (`handlers/guards.go:139`) **re-reads the
 user row on every call** — so a ban or demotion takes effect on the next request — and fails closed:

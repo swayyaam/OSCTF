@@ -1,10 +1,10 @@
 # v0.4 — Kubernetes Runtime (Scale, part 1)
 
-> Status: **planned stub — not yet build-ready.** Scope below is inherited from the roadmap in [`../project-desc.md`](../project-desc.md#L184). Do not start building from this file; first expand it into full topic docs following the [`../v0.1/`](../v0.1/README.md) template.
+> Status: **planned stub — not yet build-ready.** Scope below is inherited from the roadmap in [`../project-desc.md`](../project-desc.md#roadmap). Do not start building from this file; first expand it into full topic docs following the [`../v0.1/`](../v0.1/README.md) template.
 
 ## Theme
 
-**The same code, from laptop to cluster.** The first of the two Phase 4 (Scale) releases; multi-event is [`../v0.5/`](../v0.5/README.md).
+**The same code, from one server to a cluster.** One of the two Phase 4 (Scale) releases. The other, several events per install ([`../v0.5/`](../v0.5/README.md)), does not depend on this one and is planned first.
 
 ## Scope (from roadmap)
 

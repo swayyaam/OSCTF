@@ -7,9 +7,10 @@
 
 OSCTF is a customizable service for cybersecurity competitions and training that anyone can
 host, ideally on their own server
-(see [`docs/guides/hosting.md`](docs/guides/hosting.md)). v0.1 (the
-current target) lets one person host a real CTF for ~100 participants on a single server.
-The authoritative build spec is [`docs/v0.1/`](docs/v0.1/README.md); the vision is
+(see [`docs/guides/hosting.md`](docs/guides/hosting.md)). The
+latest release is v0.3.0; [`docs/README.md`](docs/README.md) lists each version, its status and its
+build spec. The next large change is several events per install
+([`docs/v0.5/`](docs/v0.5/README.md)). The vision is
 [`docs/project-desc.md`](docs/project-desc.md).
 
 ## Setup (clean clone → running dev environment)
@@ -42,35 +43,36 @@ Details in [`docs/v0.1/01-architecture.md`](docs/v0.1/01-architecture.md).
 
 | Directory | What |
 |---|---|
-| `api/cmd/platform` | Entrypoint; subcommands `serve|migrate|seed`. Composition root (`main.go`). |
-| `api/openapi` | `openapi.yaml` — the hand-authored API contract. Codegen input. |
-| `api/internal/config` | Env → typed `Config`. stdlib + env parser only. |
-| `api/internal/db` | pgx pool, embedded goose migrations, `WithTx`. |
-| `api/internal/apigen` | Generated oapi-codegen server interface + types (checked in). |
-| `api/internal/handlers` | Implements the generated interface; HTTP ↔ service. No business logic. |
-| `api/internal/httpserver` | chi router, middleware, `/healthz` `/readyz` `/metrics`, SPA fallback. |
-| `api/internal/httpx` `apperr` | problem+json rendering; the domain error vocabulary. |
-| `api/internal/auth users teams events challenges submissions` | Domain services. |
-| `api/internal/site` | Admin-editable site settings (branding, sign-up, team size); environment values are the defaults. |
-| `api/internal/scoring` | Pure scoring engines (no I/O, no clock). |
-| `api/internal/scoreboard` `ws` | Standings computation + cache; WebSocket hub. |
-| `api/internal/runtime` `storage` | `ChallengeRuntime` (Docker) and `ObjectStore` (MinIO). |
-| `api/internal/scheduler` `flags` | Per-team instance lifecycle (spawn/expire/quota) and per-instance flag generation (v0.2; see [`docs/v0.2/`](docs/v0.2/README.md)). |
-| `api/internal/webdist` | Embeds the built SPA (build tag `embed_spa`; dev fallback otherwise). |
+| `cmd/platform` | Entrypoint; subcommands `serve|migrate|seed`. Composition root (`main.go`). |
+| `cmd/osctf` | The `osctf` command-line tool, a client of the API. |
+| `openapi` | `openapi.yaml` — the hand-authored API contract. Codegen input. |
+| `internal/config` | Env → typed `Config`. stdlib + env parser only. |
+| `internal/db` | pgx pool, embedded goose migrations, `WithTx`. |
+| `internal/apigen` | Generated oapi-codegen server interface + types (checked in). |
+| `internal/handlers` | Implements the generated interface; HTTP ↔ service. No business logic. |
+| `internal/httpserver` | chi router, middleware, `/healthz` `/readyz` `/metrics`, SPA fallback. |
+| `internal/httpx` `apperr` | problem+json rendering; the domain error vocabulary. |
+| `internal/auth users teams events challenges submissions` | Domain services. |
+| `internal/site` | Admin-editable site settings (branding, sign-up, team size); environment values are the defaults. |
+| `internal/scoring` | Pure scoring engines (no I/O, no clock). |
+| `internal/scoreboard` `ws` | Standings computation + cache; WebSocket hub. |
+| `internal/runtime` `storage` | `ChallengeRuntime` (Docker, or none) and `ObjectStore` (MinIO). |
+| `internal/scheduler` `flags` | Per-team instance lifecycle (spawn/expire/quota) and per-instance flag generation (v0.2; see [`docs/v0.2/`](docs/v0.2/README.md)). |
+| `internal/webdist` | Embeds the built SPA (build tag `embed_spa`; dev fallback otherwise). |
 | `dashboard/` | React 19 + TS SPA (Vite). |
 | `examples/challenges/` | Seeded example challenges (`challenge.yaml`). |
 | `deploy/` | Prometheus/Grafana/Caddy configs (compose profiles). |
 
 ## Common tasks
 
-- **Add an endpoint:** edit `api/openapi/openapi.yaml` → `make generate` → implement the
-  new method on the handler in `api/internal/handlers` → call a service → add an sqlc query
-  in `api/internal/db/queries/*.sql` (then `make generate` again) → test.
+- **Add an endpoint:** edit `openapi/openapi.yaml` → `make generate` → implement the
+  new method on the handler in `internal/handlers` → call a service → add an sqlc query
+  in `internal/db/queries/*.sql` (then `make generate` again) → test.
 - **Add a migration:** `make migrate-new name=<slug>`, write `-- +goose Up`/`Down`,
   then `make generate` (sqlc reads the schema) and restart the API (migrates on boot).
 - **Add a frontend route:** add a page under `dashboard/src/pages`, register it in the
   router; fetch data through a hook in `dashboard/src/api/hooks`.
-- **Run one Go test:** `cd api && go test ./internal/scoring -run TestDynamic -v`.
+- **Run one Go test:** `go test ./internal/scoring -run TestDynamic -v`.
 - **Debug a failing container instance:** admin UI instance panel (logs), or
   `docker ps --filter label=osctf.managed=true` and `docker logs <id>`.
 
@@ -222,7 +224,7 @@ disk, or a CPU-bound hash.
 - **Regenerate after editing `openapi.yaml` or the SQL schema**, or the build breaks
   (`make generate`). The generated code is the contract handlers compile against. The
   OpenAPI is authored as 3.0.3 (oapi-codegen can't parse 3.1); lint it with the pinned
-  ruleset (`vacuum lint -r api/openapi/vacuum-ruleset.yaml -d api/openapi/openapi.yaml`).
+  ruleset (`vacuum lint -r openapi/vacuum-ruleset.yaml -d openapi/openapi.yaml`).
 - The dev build serves an SPA placeholder — that's expected. The real SPA is embedded
   only in `-tags embed_spa` builds (the Docker image); in dev use `make dev-web`.
 - `make dev-api` requires the dev datastores (`make dev`) first, and overrides the

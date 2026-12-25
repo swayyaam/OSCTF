@@ -1,6 +1,6 @@
 # v1.0 — Stability & Ecosystem
 
-> Status: **planned stub — not yet build-ready.** Scope below is inherited from the roadmap in [`../project-desc.md`](../project-desc.md#L184). Do not start building from this file; first expand it into full topic docs following the [`../v0.1/`](../v0.1/README.md) template.
+> Status: **planned stub — not yet build-ready.** Scope below is inherited from the roadmap in [`../project-desc.md`](../project-desc.md#roadmap). Do not start building from this file; first expand it into full topic docs following the [`../v0.1/`](../v0.1/README.md) template.
 
 ## Theme
 

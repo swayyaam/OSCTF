@@ -21,6 +21,7 @@ import (
 	"github.com/swayyaam/OSCTF/internal/runtime"
 	"github.com/swayyaam/OSCTF/internal/scheduler"
 	"github.com/swayyaam/OSCTF/internal/scoreboard"
+	"github.com/swayyaam/OSCTF/internal/site"
 	"github.com/swayyaam/OSCTF/internal/submissions"
 	"github.com/swayyaam/OSCTF/internal/teams"
 	"github.com/swayyaam/OSCTF/internal/users"
@@ -36,6 +37,7 @@ type Deps struct {
 	Users       *users.Service
 	Teams       *teams.Service
 	Events      *events.Service
+	Site        *site.Service
 	Challenges  *challenges.Service
 	Submissions *submissions.Service
 	Scoreboard  *scoreboard.Service

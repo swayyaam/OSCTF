@@ -76,6 +76,7 @@ type Querier interface {
 	GetInstanceByChallenge(ctx context.Context, challengeID uuid.UUID) (Instance, error)
 	GetInstanceByID(ctx context.Context, id uuid.UUID) (Instance, error)
 	GetSharedInstance(ctx context.Context, challengeID uuid.UUID) (Instance, error)
+	GetSiteSettings(ctx context.Context) (SiteSetting, error)
 	GetTeamByID(ctx context.Context, id uuid.UUID) (Team, error)
 	GetTeamByInviteCode(ctx context.Context, inviteCode string) (Team, error)
 	GetTeamInstance(ctx context.Context, arg GetTeamInstanceParams) (Instance, error)
@@ -167,6 +168,7 @@ type Querier interface {
 	UpdateChallenge(ctx context.Context, arg UpdateChallengeParams) (Challenge, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
 	UpdateInstance(ctx context.Context, arg UpdateInstanceParams) (Instance, error)
+	UpdateSiteSettings(ctx context.Context, arg UpdateSiteSettingsParams) (SiteSetting, error)
 	UpdateTeamAdminFields(ctx context.Context, arg UpdateTeamAdminFieldsParams) (Team, error)
 	UpdateTeamCaptain(ctx context.Context, arg UpdateTeamCaptainParams) error
 	UpdateTeamInviteCode(ctx context.Context, arg UpdateTeamInviteCodeParams) (Team, error)

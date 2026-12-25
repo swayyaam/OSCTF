@@ -51,6 +51,7 @@ Details in [`docs/v0.1/01-architecture.md`](docs/v0.1/01-architecture.md).
 | `api/internal/httpserver` | chi router, middleware, `/healthz` `/readyz` `/metrics`, SPA fallback. |
 | `api/internal/httpx` `apperr` | problem+json rendering; the domain error vocabulary. |
 | `api/internal/auth users teams events challenges submissions` | Domain services. |
+| `api/internal/site` | Admin-editable site settings (branding, sign-up, team size); environment values are the defaults. |
 | `api/internal/scoring` | Pure scoring engines (no I/O, no clock). |
 | `api/internal/scoreboard` `ws` | Standings computation + cache; WebSocket hub. |
 | `api/internal/runtime` `storage` | `ChallengeRuntime` (Docker) and `ObjectStore` (MinIO). |

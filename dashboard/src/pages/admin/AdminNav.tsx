@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 const links = [
   { to: "/admin", label: "Dashboard", end: true },
   { to: "/admin/event", label: "Event" },
+  { to: "/admin/site", label: "Site" },
   { to: "/admin/challenges", label: "Challenges" },
   { to: "/admin/instances", label: "Instances" },
   { to: "/admin/users", label: "Users" },

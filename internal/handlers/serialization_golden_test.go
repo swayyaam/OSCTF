@@ -190,6 +190,10 @@ func TestGoldenFull(t *testing.T) {
 		{"admin_plugin_list.full", toAdminPluginList([]plugin.PluginStatus{
 			{Name: "discord", Type: "notification", State: "failed", Reason: "missing webhook_url"},
 		})},
+		{"site.full", apigen.Site{
+			Name: "Acme CTF", Logo: "data:image/png;base64,AA==", AccentColor: "#ff8800", DefaultTheme: apigen.SiteTheme("dark"),
+			HomeContent: "# Hi", FooterText: "Contact us", RegistrationOpen: true, TeamMaxSize: 4,
+		}},
 		{"challenge_admin.full", apigen.ChallengeAdmin{
 			Id: uidN(3), Slug: "sqli", Title: "SQL Injection", Category: apigen.Category("web"),
 			Description: "desc", Difficulty: diffPtr(sptr("medium")), Kind: apigen.ChallengeKind("container"),

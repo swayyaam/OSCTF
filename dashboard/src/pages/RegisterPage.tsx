@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useRegister } from "../api/hooks";
+import { useRegister, useSite } from "../api/hooks";
 import { RequestError } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -8,6 +8,7 @@ import { Card, FieldError, Label } from "../components/ui/misc";
 
 export function RegisterPage() {
   const register = useRegister();
+  const { data: site } = useSite();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -25,6 +26,22 @@ export function RegisterPage() {
       },
     );
   };
+
+  if (site?.registration_open === false) {
+    return (
+      <div className="mx-auto max-w-sm py-12">
+        <Card className="space-y-3">
+          <h1 className="text-xl font-bold text-text">Registration is closed</h1>
+          <p className="text-sm text-text-muted">
+            Already have an account?{" "}
+            <Link to="/login" className="text-primary">
+              Log in
+            </Link>
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-sm py-12">

@@ -30,6 +30,14 @@ export function useMe() {
   });
 }
 
+export function useSite() {
+  return useQuery({
+    queryKey: queryKeys.site,
+    queryFn: () => unwrap<Schemas["Site"]>(api.GET("/site")),
+    staleTime: 60_000,
+  });
+}
+
 export function useEvent() {
   return useQuery({
     queryKey: queryKeys.event,

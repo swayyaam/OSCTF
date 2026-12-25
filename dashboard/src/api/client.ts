@@ -79,6 +79,7 @@ api.use(authMiddleware);
 /** Query-key factory keeps cache keys consistent across hooks. */
 export const queryKeys = {
   me: ["me"] as const,
+  site: ["site"] as const,
   event: ["event"] as const,
   challenges: ["challenges"] as const,
   challenge: (slug: string) => ["challenge", slug] as const,

@@ -336,6 +336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Site settings
+         * @description Public branding and sign-up settings, as last saved by an admin.
+         */
+        get: operations["getSite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/event": {
         parameters: {
             query?: never;
@@ -522,6 +542,26 @@ export interface paths {
          * @description Partial update; the window constraints are validated server-side.
          */
         patch: operations["adminUpdateEvent"];
+        trace?: never;
+    };
+    "/admin/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update site settings
+         * @description Partial update. Changes apply immediately, without a restart.
+         */
+        patch: operations["adminUpdateSite"];
         trace?: never;
     };
     "/admin/challenges": {
@@ -1262,6 +1302,47 @@ export interface components {
             solves: components["schemas"]["Solve"][];
             /** @description Present only when the caller is a member. */
             invite_code?: string;
+        };
+        /**
+         * @description Color theme for visitors who have not picked one. "system" follows their device.
+         * @enum {string}
+         */
+        SiteTheme: "system" | "light" | "dark";
+        /** @description Effective site settings. An empty string means the built-in default applies. */
+        Site: {
+            /** @description Site name. */
+            name: string;
+            /** @description Logo image as a base64 data URI. */
+            logo: string;
+            /** @description Accent color as a hex value. */
+            accent_color: string;
+            default_theme: components["schemas"]["SiteTheme"];
+            /** @description Extra home page content in markdown. */
+            home_content: string;
+            /** @description Text shown at the bottom of every page. */
+            footer_text: string;
+            /** @description Whether visitors can create an account. */
+            registration_open: boolean;
+            /** @description Most members a team may have. */
+            team_max_size: number;
+        };
+        /** @description Partial site update. Omitted fields are unchanged. */
+        SiteUpdateRequest: {
+            /** @description Site name. */
+            name?: string;
+            /** @description PNG, JPEG, WebP, or SVG image as a base64 data URI of at most 128 KB. Empty removes it. */
+            logo?: string;
+            /** @description Accent color such as #6366f1. Empty restores the default. */
+            accent_color?: string;
+            default_theme?: components["schemas"]["SiteTheme"];
+            /** @description Extra home page content in markdown. */
+            home_content?: string;
+            /** @description Text shown at the bottom of every page. */
+            footer_text?: string;
+            /** @description Whether visitors can create an account. */
+            registration_open?: boolean;
+            /** @description Most members a team may have. Existing larger teams are left as they are. */
+            team_max_size?: number;
         };
         /** @description Public event info. */
         Event: {
@@ -2511,6 +2592,26 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
+                };
+            };
+        };
+    };
     getEvent: {
         parameters: {
             query?: never;
@@ -2794,6 +2895,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventAdmin"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Validation"];
+        };
+    };
+    adminUpdateSite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The settings to change. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Site"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

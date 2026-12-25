@@ -26,12 +26,21 @@ var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
 type Service struct {
 	q                *gen.Queries
 	sessions         *auth.SessionStore
-	registrationOpen bool
+	registrationOpen func(context.Context) (bool, error)
 }
 
-// New builds the service.
+// New builds the service with a fixed registration setting.
 func New(q *gen.Queries, sessions *auth.SessionStore, registrationOpen bool) *Service {
-	return &Service{q: q, sessions: sessions, registrationOpen: registrationOpen}
+	return &Service{q: q, sessions: sessions, registrationOpen: func(context.Context) (bool, error) {
+		return registrationOpen, nil
+	}}
+}
+
+// WithRegistrationPolicy replaces the fixed setting with one read on every sign-up, so an admin
+// can open or close registration at runtime.
+func (s *Service) WithRegistrationPolicy(open func(context.Context) (bool, error)) *Service {
+	s.registrationOpen = open
+	return s
 }
 
 // RegisterInput is the validated registration payload.
@@ -43,7 +52,11 @@ type RegisterInput struct {
 
 // Register validates and creates a user account.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (gen.User, error) {
-	if !s.registrationOpen {
+	open, err := s.registrationOpen(ctx)
+	if err != nil {
+		return gen.User{}, fmt.Errorf("users: reading registration policy: %w", err)
+	}
+	if !open {
 		return gen.User{}, apperr.Forbiddenf("registration is closed")
 	}
 

@@ -42,6 +42,7 @@ var policyTable = map[string]policy{
 	"beginProviderLogin":    {role: "public", note: "sign-in (external): starts the redirect. Unknown and password-only providers both 404 so the installed set is not enumerable"},
 	"completeProviderLogin": {role: "public", note: "sign-in (external): the provider's redirect target. Guarded by a single-use core-minted state bound to a cookie, not by identity"},
 	"getEvent":              {role: "public", note: "public event metadata"},
+	"getSite":               {role: "public", note: "branding and sign-up settings; the login page needs them before anyone is signed in"},
 	"listTeams":             {role: "public", note: "public team list"},
 	"getTeam":               {role: "public", note: "public team page. FREEZE: solves/points after freeze_at hidden from non-admins EXCEPT the team's own members (own team sees its own progress); admin live. Freeze is NOT lifted at event end — a frozen event stays frozen after ending until an admin clears freeze_at."},
 	"getScoreboard":         {role: "public", note: "PUBLIC BOARD — surfaced by the 3a audit; not in the original 'five known' list, intentional"},
@@ -87,6 +88,7 @@ var policyTable = map[string]policy{
 	// --- admin ---
 	"adminGetEvent":            {role: "admin"},
 	"adminUpdateEvent":         {role: "admin"},
+	"adminUpdateSite":          {role: "admin"},
 	"adminGetStats":            {role: "admin"},
 	"adminListPlugins":         {role: "admin"},
 	"adminListUsers":           {role: "admin"},
@@ -149,7 +151,7 @@ func TestPolicyTableCoversEveryRoute(t *testing.T) {
 		}
 	}
 	// The seven public routes must be declared public, not omitted.
-	for _, pub := range []string{"register", "login", "getEvent", "listTeams", "getTeam", "getScoreboard", "getUser"} {
+	for _, pub := range []string{"register", "login", "getEvent", "getSite", "listTeams", "getTeam", "getScoreboard", "getUser"} {
 		if policyTable[pub].role != "public" {
 			t.Errorf("known public route %q not declared public", pub)
 		}

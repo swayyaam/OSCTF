@@ -44,6 +44,15 @@ export function useUpdateEvent() {
   });
 }
 
+export function useUpdateSite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["SiteUpdateRequest"]) =>
+      unwrap<Schemas["Site"]>(api.PATCH("/admin/site", { body })),
+    onSuccess: (site) => { qc.setQueryData(queryKeys.site, site); },
+  });
+}
+
 export interface ChallengeFilters {
   page?: number;
   per_page?: number;

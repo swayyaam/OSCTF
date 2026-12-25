@@ -111,6 +111,19 @@ type Instance struct {
 	Network      *string
 }
 
+type SiteSetting struct {
+	Singleton        bool
+	Name             string
+	Logo             string
+	AccentColor      string
+	DefaultTheme     string
+	HomeContent      string
+	FooterText       string
+	RegistrationOpen *bool
+	TeamMaxSize      *int32
+	UpdatedAt        time.Time
+}
+
 type Submission struct {
 	ID          uuid.UUID
 	ChallengeID uuid.UUID

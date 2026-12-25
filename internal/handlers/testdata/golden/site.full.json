@@ -1,0 +1,10 @@
+{
+  "accent_color": "#ff8800",
+  "default_theme": "dark",
+  "footer_text": "Contact us",
+  "home_content": "# Hi",
+  "logo": "data:image/png;base64,AA==",
+  "name": "Acme CTF",
+  "registration_open": true,
+  "team_max_size": 4
+}

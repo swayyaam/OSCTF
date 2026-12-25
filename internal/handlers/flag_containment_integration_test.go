@@ -34,6 +34,7 @@ import (
 	"github.com/swayyaam/OSCTF/internal/runtime"
 	"github.com/swayyaam/OSCTF/internal/scheduler"
 	"github.com/swayyaam/OSCTF/internal/scoreboard"
+	"github.com/swayyaam/OSCTF/internal/site"
 	"github.com/swayyaam/OSCTF/internal/submissions"
 	"github.com/swayyaam/OSCTF/internal/teams"
 	"github.com/swayyaam/OSCTF/internal/testsupport"
@@ -199,6 +200,7 @@ func containmentServer(t *testing.T) *containment {
 	limiter := redisx.NewLimiter(rdb)
 	h := handlers.New(handlers.Deps{
 		Users: users.New(q, sessions, true), Teams: teams.New(pool, 4), Events: ev,
+		Site:        site.New(q, site.Defaults{RegistrationOpen: true, TeamMaxSize: 4}),
 		Challenges:  challenges.New(q, newMemStore()),
 		Submissions: submissions.New(pool, ev, clk, audit.New(q, log)),
 		Scoreboard:  sb, Recompute: func(ctx context.Context) { _ = sb.Recompute(ctx) },
@@ -286,6 +288,7 @@ func restProbes(mount, statID, statSlug, instID, instSlug, teamID, userID string
 	P := mount
 	return []probe{
 		{"getEvent", http.MethodGet, P + "/event", ""},
+		{"getSite", http.MethodGet, P + "/site", ""},
 		{"getScoreboard", http.MethodGet, P + "/scoreboard", ""},
 		{"listTeams", http.MethodGet, P + "/teams", ""},
 		{"getTeam", http.MethodGet, P + "/teams/" + teamID, ""},

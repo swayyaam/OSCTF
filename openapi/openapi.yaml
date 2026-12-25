@@ -440,6 +440,21 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # ---------------------------------------------------------------- site
+  /site:
+    get:
+      tags: [event]
+      operationId: getSite
+      summary: Site settings
+      description: Public branding and sign-up settings, as last saved by an admin.
+      security: []
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+
   # ---------------------------------------------------------------- event
   /event:
     get:
@@ -661,6 +676,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/EventAdmin" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /admin/site:
+    patch:
+      tags: [admin]
+      operationId: adminUpdateSite
+      summary: Update site settings
+      description: Partial update. Changes apply immediately, without a restart.
+      requestBody:
+        description: The settings to change.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SiteUpdateRequest" }
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Validation" }
@@ -1740,6 +1777,44 @@ components:
           description: Present only when the caller is a member.
 
     # ------------------------------------------------------------- event
+    SiteTheme:
+      type: string
+      enum: [system, light, dark]
+      description: Color theme for visitors who have not picked one. "system" follows their device.
+
+    Site:
+      type: object
+      description: Effective site settings. An empty string means the built-in default applies.
+      required: [name, logo, accent_color, default_theme, home_content, footer_text, registration_open, team_max_size]
+      properties:
+        name: { type: string, description: Site name. }
+        logo: { type: string, description: Logo image as a base64 data URI. }
+        accent_color: { type: string, description: Accent color as a hex value. }
+        default_theme: { $ref: "#/components/schemas/SiteTheme" }
+        home_content: { type: string, description: Extra home page content in markdown. }
+        footer_text: { type: string, description: Text shown at the bottom of every page. }
+        registration_open: { type: boolean, description: Whether visitors can create an account. }
+        team_max_size: { type: integer, description: Most members a team may have. }
+
+    SiteUpdateRequest:
+      type: object
+      description: Partial site update. Omitted fields are unchanged.
+      properties:
+        name: { type: string, maxLength: 60, description: Site name. }
+        logo:
+          type: string
+          description: PNG, JPEG, WebP, or SVG image as a base64 data URI of at most 128 KB. Empty removes it.
+        accent_color: { type: string, description: 'Accent color such as #6366f1. Empty restores the default.' }
+        default_theme: { $ref: "#/components/schemas/SiteTheme" }
+        home_content: { type: string, maxLength: 20000, description: Extra home page content in markdown. }
+        footer_text: { type: string, maxLength: 500, description: Text shown at the bottom of every page. }
+        registration_open: { type: boolean, description: Whether visitors can create an account. }
+        team_max_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Most members a team may have. Existing larger teams are left as they are.
+
     Event:
       type: object
       description: Public event info.

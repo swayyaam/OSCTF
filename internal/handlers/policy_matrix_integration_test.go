@@ -31,6 +31,7 @@ import (
 	"github.com/swayyaam/OSCTF/internal/runtime"
 	"github.com/swayyaam/OSCTF/internal/scheduler"
 	"github.com/swayyaam/OSCTF/internal/scoreboard"
+	"github.com/swayyaam/OSCTF/internal/site"
 	"github.com/swayyaam/OSCTF/internal/submissions"
 	"github.com/swayyaam/OSCTF/internal/teams"
 	"github.com/swayyaam/OSCTF/internal/testsupport"
@@ -164,8 +165,10 @@ func matrixServer(t *testing.T, pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 	sched := scheduler.New(mgr, q, ev, flags.NewGenerator("osctf"), audit.New(q, discardLog()), clk, discardLog(),
 		scheduler.Config{TTL: time.Hour, Extend: 30 * time.Minute, MaxTTL: 4 * time.Hour, Quota: 50})
 	limiter := redisx.NewLimiter(rdb)
+	siteSvc := site.New(q, site.Defaults{RegistrationOpen: true, TeamMaxSize: 4})
 	h := handlers.New(handlers.Deps{
-		Users: users.New(q, sessions, true), Teams: teams.New(pool, 4), Events: ev,
+		Users: users.New(q, sessions, true).WithRegistrationPolicy(siteSvc.RegistrationOpen),
+		Teams: teams.New(pool, 4).WithMaxSize(siteSvc.TeamMaxSize), Events: ev, Site: siteSvc,
 		Challenges:  challenges.New(q, newMemStore()),
 		Submissions: submissions.New(pool, ev, clk, audit.New(q, discardLog())),
 		Scoreboard:  sb, Recompute: func(ctx context.Context) { _ = sb.Recompute(ctx) },
@@ -457,6 +460,7 @@ func TestPolicyMatrixIntegration(t *testing.T) {
 				return &cookieJar{}, http.MethodPost, P + "/auth/login", `{"email":"` + u + `@x.test","password":"supersecret1"}`
 			}},
 		{op: "getEvent", expect: publicRoute(), build: shared(http.MethodGet, P+"/event", "")},
+		{op: "getSite", expect: publicRoute(), build: shared(http.MethodGet, P+"/site", "")},
 		{op: "getScoreboard", expect: publicRoute(), build: shared(http.MethodGet, P+"/scoreboard", "")},
 		{op: "listTeams", expect: publicRoute(), build: shared(http.MethodGet, P+"/teams", "")},
 		{op: "getTeam", expect: publicRoute(), build: sharedP(http.MethodGet, func(m *mtx) string { return P + "/teams/" + m.ownTeamID }, "")},
@@ -680,6 +684,7 @@ func TestPolicyMatrixIntegration(t *testing.T) {
 				body += "}"
 				return m.jars[id], http.MethodPatch, P + "/admin/event", body
 			}},
+		{op: "adminUpdateSite", expect: adminRoute(http.StatusOK), build: shared(http.MethodPatch, P+"/admin/site", `{"name":"CTF"}`)},
 		{op: "adminGetStats", expect: adminRoute(http.StatusOK), build: shared(http.MethodGet, P+"/admin/stats", "")},
 		{op: "adminListUsers", expect: adminRoute(http.StatusOK), build: shared(http.MethodGet, P+"/admin/users", "")},
 

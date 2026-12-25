@@ -96,6 +96,13 @@ const (
 	ScoringModeStatic  ScoringMode = "static"
 )
 
+// Defines values for SiteTheme.
+const (
+	Dark   SiteTheme = "dark"
+	Light  SiteTheme = "light"
+	System SiteTheme = "system"
+)
+
 // Defines values for TokenScope.
 const (
 	TokenScopeAdmin  TokenScope = "admin"
@@ -903,6 +910,63 @@ type ScoreboardEntry struct {
 // ScoringMode static = fixed value; dynamic = decays with solve count.
 type ScoringMode string
 
+// Site Effective site settings. An empty string means the built-in default applies.
+type Site struct {
+	// AccentColor Accent color as a hex value.
+	AccentColor string `json:"accent_color"`
+
+	// DefaultTheme Color theme for visitors who have not picked one. "system" follows their device.
+	DefaultTheme SiteTheme `json:"default_theme"`
+
+	// FooterText Text shown at the bottom of every page.
+	FooterText string `json:"footer_text"`
+
+	// HomeContent Extra home page content in markdown.
+	HomeContent string `json:"home_content"`
+
+	// Logo Logo image as a base64 data URI.
+	Logo string `json:"logo"`
+
+	// Name Site name.
+	Name string `json:"name"`
+
+	// RegistrationOpen Whether visitors can create an account.
+	RegistrationOpen bool `json:"registration_open"`
+
+	// TeamMaxSize Most members a team may have.
+	TeamMaxSize int `json:"team_max_size"`
+}
+
+// SiteTheme Color theme for visitors who have not picked one. "system" follows their device.
+type SiteTheme string
+
+// SiteUpdateRequest Partial site update. Omitted fields are unchanged.
+type SiteUpdateRequest struct {
+	// AccentColor Accent color such as #6366f1. Empty restores the default.
+	AccentColor *string `json:"accent_color,omitempty"`
+
+	// DefaultTheme Color theme for visitors who have not picked one. "system" follows their device.
+	DefaultTheme *SiteTheme `json:"default_theme,omitempty"`
+
+	// FooterText Text shown at the bottom of every page.
+	FooterText *string `json:"footer_text,omitempty"`
+
+	// HomeContent Extra home page content in markdown.
+	HomeContent *string `json:"home_content,omitempty"`
+
+	// Logo PNG, JPEG, WebP, or SVG image as a base64 data URI of at most 128 KB. Empty removes it.
+	Logo *string `json:"logo,omitempty"`
+
+	// Name Site name.
+	Name *string `json:"name,omitempty"`
+
+	// RegistrationOpen Whether visitors can create an account.
+	RegistrationOpen *bool `json:"registration_open,omitempty"`
+
+	// TeamMaxSize Most members a team may have. Existing larger teams are left as they are.
+	TeamMaxSize *int `json:"team_max_size,omitempty"`
+}
+
 // Solve A scoring solve.
 type Solve struct {
 	// Category Challenge category.
@@ -1449,6 +1513,9 @@ type AdminUploadAttachmentMultipartRequestBody AdminUploadAttachmentMultipartBod
 // AdminUpdateEventJSONRequestBody defines body for AdminUpdateEvent for application/json ContentType.
 type AdminUpdateEventJSONRequestBody = EventUpdateRequest
 
+// AdminUpdateSiteJSONRequestBody defines body for AdminUpdateSite for application/json ContentType.
+type AdminUpdateSiteJSONRequestBody = SiteUpdateRequest
+
 // AdminUpdateTeamJSONRequestBody defines body for AdminUpdateTeam for application/json ContentType.
 type AdminUpdateTeamJSONRequestBody = TeamAdminUpdate
 
@@ -1615,6 +1682,11 @@ type ClientInterface interface {
 	// AdminReloadPlugin request
 	AdminReloadPlugin(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AdminUpdateSiteWithBody request with any body
+	AdminUpdateSiteWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	AdminUpdateSite(ctx context.Context, body AdminUpdateSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AdminGetStats request
 	AdminGetStats(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1706,6 +1778,9 @@ type ClientInterface interface {
 
 	// GetScoreboard request
 	GetScoreboard(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSite request
+	GetSite(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTeams request
 	ListTeams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1991,6 +2066,30 @@ func (c *Client) AdminListPlugins(ctx context.Context, reqEditors ...RequestEdit
 
 func (c *Client) AdminReloadPlugin(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAdminReloadPluginRequest(c.Server, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AdminUpdateSiteWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminUpdateSiteRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AdminUpdateSite(ctx context.Context, body AdminUpdateSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminUpdateSiteRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2387,6 +2486,18 @@ func (c *Client) GetEvent(ctx context.Context, reqEditors ...RequestEditorFn) (*
 
 func (c *Client) GetScoreboard(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetScoreboardRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetSite(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSiteRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -3321,6 +3432,46 @@ func NewAdminReloadPluginRequest(server string, name string) (*http.Request, err
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewAdminUpdateSiteRequest calls the generic AdminUpdateSite builder with application/json body
+func NewAdminUpdateSiteRequest(server string, body AdminUpdateSiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAdminUpdateSiteRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewAdminUpdateSiteRequestWithBody generates requests for AdminUpdateSite with any type of body
+func NewAdminUpdateSiteRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/site")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -4537,6 +4688,33 @@ func NewGetScoreboardRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetSiteRequest generates requests for GetSite
+func NewGetSiteRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/site")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListTeamsRequest generates requests for ListTeams
 func NewListTeamsRequest(server string) (*http.Request, error) {
 	var err error
@@ -5024,6 +5202,11 @@ type ClientWithResponsesInterface interface {
 	// AdminReloadPluginWithResponse request
 	AdminReloadPluginWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*AdminReloadPluginResponse, error)
 
+	// AdminUpdateSiteWithBodyWithResponse request with any body
+	AdminUpdateSiteWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AdminUpdateSiteResponse, error)
+
+	AdminUpdateSiteWithResponse(ctx context.Context, body AdminUpdateSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*AdminUpdateSiteResponse, error)
+
 	// AdminGetStatsWithResponse request
 	AdminGetStatsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminGetStatsResponse, error)
 
@@ -5115,6 +5298,9 @@ type ClientWithResponsesInterface interface {
 
 	// GetScoreboardWithResponse request
 	GetScoreboardWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetScoreboardResponse, error)
+
+	// GetSiteWithResponse request
+	GetSiteWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSiteResponse, error)
 
 	// ListTeamsWithResponse request
 	ListTeamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error)
@@ -5606,6 +5792,31 @@ func (r AdminReloadPluginResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AdminReloadPluginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AdminUpdateSiteResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *Site
+	ApplicationproblemJSON401 *Unauthenticated
+	ApplicationproblemJSON403 *Forbidden
+	ApplicationproblemJSON422 *Validation
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminUpdateSiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminUpdateSiteResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -6245,6 +6456,28 @@ func (r GetScoreboardResponse) StatusCode() int {
 	return 0
 }
 
+type GetSiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *Site
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListTeamsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -6698,6 +6931,23 @@ func (c *ClientWithResponses) AdminReloadPluginWithResponse(ctx context.Context,
 	return ParseAdminReloadPluginResponse(rsp)
 }
 
+// AdminUpdateSiteWithBodyWithResponse request with arbitrary body returning *AdminUpdateSiteResponse
+func (c *ClientWithResponses) AdminUpdateSiteWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AdminUpdateSiteResponse, error) {
+	rsp, err := c.AdminUpdateSiteWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminUpdateSiteResponse(rsp)
+}
+
+func (c *ClientWithResponses) AdminUpdateSiteWithResponse(ctx context.Context, body AdminUpdateSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*AdminUpdateSiteResponse, error) {
+	rsp, err := c.AdminUpdateSite(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminUpdateSiteResponse(rsp)
+}
+
 // AdminGetStatsWithResponse request returning *AdminGetStatsResponse
 func (c *ClientWithResponses) AdminGetStatsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminGetStatsResponse, error) {
 	rsp, err := c.AdminGetStats(ctx, reqEditors...)
@@ -6986,6 +7236,15 @@ func (c *ClientWithResponses) GetScoreboardWithResponse(ctx context.Context, req
 		return nil, err
 	}
 	return ParseGetScoreboardResponse(rsp)
+}
+
+// GetSiteWithResponse request returning *GetSiteResponse
+func (c *ClientWithResponses) GetSiteWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSiteResponse, error) {
+	rsp, err := c.GetSite(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSiteResponse(rsp)
 }
 
 // ListTeamsWithResponse request returning *ListTeamsResponse
@@ -7987,6 +8246,53 @@ func ParseAdminReloadPluginResponse(rsp *http.Response) (*AdminReloadPluginRespo
 			return nil, err
 		}
 		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAdminUpdateSiteResponse parses an HTTP response from a AdminUpdateSiteWithResponse call
+func ParseAdminUpdateSiteResponse(rsp *http.Response) (*AdminUpdateSiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminUpdateSiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Site
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthenticated
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Validation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 
@@ -9083,6 +9389,32 @@ func ParseGetScoreboardResponse(rsp *http.Response) (*GetScoreboardResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Scoreboard
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSiteResponse parses an HTTP response from a GetSiteWithResponse call
+func ParseGetSiteResponse(rsp *http.Response) (*GetSiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Site
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

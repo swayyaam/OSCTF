@@ -36,6 +36,7 @@ import (
 	"github.com/swayyaam/OSCTF/internal/scheduler"
 	"github.com/swayyaam/OSCTF/internal/scoreboard"
 	"github.com/swayyaam/OSCTF/internal/seed"
+	"github.com/swayyaam/OSCTF/internal/site"
 	"github.com/swayyaam/OSCTF/internal/storage"
 	"github.com/swayyaam/OSCTF/internal/submissions"
 	"github.com/swayyaam/OSCTF/internal/teams"
@@ -230,8 +231,10 @@ func cmdServe(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		"concurrency", hashConc, "max_wait", cfg.PasswordHashMaxWait, "peak_mem_mb", hashConc*64)
 
 	sessions := auth.NewSessionStore(rdb, cfg.SessionTTL)
-	usersSvc := users.New(q, sessions, cfg.RegistrationOpen)
-	teamsSvc := teams.New(pool, cfg.TeamMaxSize)
+	// Admin-editable settings; the environment supplies the values until an admin changes them.
+	siteSvc := site.New(q, site.Defaults{RegistrationOpen: cfg.RegistrationOpen, TeamMaxSize: cfg.TeamMaxSize})
+	usersSvc := users.New(q, sessions, cfg.RegistrationOpen).WithRegistrationPolicy(siteSvc.RegistrationOpen)
+	teamsSvc := teams.New(pool, cfg.TeamMaxSize).WithMaxSize(siteSvc.TeamMaxSize)
 	// Self-heal any team a pre-fix build left with a captain who is no longer a member
 	// (a concurrent-leave race, since fixed). Runs before serving; a no-op on a healthy
 	// database. A stranded team has no in-product recovery, so repair it loudly.
@@ -421,6 +424,7 @@ func cmdServe(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		Users:          usersSvc,
 		Teams:          teamsSvc,
 		Events:         eventsSvc,
+		Site:           siteSvc,
 		Challenges:     challengesSvc,
 		Submissions:    submissionsSvc,
 		Scoreboard:     scoreboardSvc,

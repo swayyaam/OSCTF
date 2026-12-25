@@ -7,6 +7,10 @@ stability promises (see [`docs/project-desc.md`](docs/project-desc.md)).
 
 ### Added
 
+- **Site settings.** Admins can change the site name, logo, accent color, default theme, home page
+  content, footer, sign-up, and maximum team size under **Admin → Site**, without a restart
+  (`GET /site`, `PATCH /admin/site`). Until changed, sign-up and team size still follow
+  `OSCTF_REGISTRATION_OPEN` and `OSCTF_TEAM_MAX_SIZE`.
 - **OSCTF can be hosted without Docker.** `OSCTF_RUNTIME=none` runs the whole platform except
   container challenges, whose start requests are refused with a clear 503. The default is still
   `docker`. See [`docs/guides/hosting.md`](docs/guides/hosting.md).

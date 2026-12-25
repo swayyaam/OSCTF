@@ -61,6 +61,9 @@ curl -fsS http://localhost:8080/readyz      # -> {"status":"ready"}
 
 Open `OSCTF_BASE_URL` in a browser and log in as the admin.
 
+Then open **Admin → Site** to set your site name, logo, colors, home page, and sign-up rules, and
+**Admin → Event** to set the event's name and dates.
+
 ## 4. Put it behind TLS (recommended for public events)
 
 The default assumes you bring your own reverse proxy or run plain `:8080` on a

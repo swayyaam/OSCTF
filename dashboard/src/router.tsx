@@ -14,6 +14,7 @@ import { ErrorPage } from "./pages/ErrorPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminEventPage } from "./pages/admin/AdminEventPage";
+import { AdminSitePage } from "./pages/admin/AdminSitePage";
 import { AdminChallengesPage } from "./pages/admin/AdminChallengesPage";
 import { AdminChallengeEditor } from "./pages/admin/AdminChallengeEditor";
 import { AdminInstancesPage } from "./pages/admin/AdminInstancesPage";
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/admin", element: <AdminDashboard /> },
               { path: "/admin/event", element: <AdminEventPage /> },
+              { path: "/admin/site", element: <AdminSitePage /> },
               { path: "/admin/challenges", element: <AdminChallengesPage /> },
               { path: "/admin/challenges/new", element: <AdminChallengeEditor /> },
               { path: "/admin/challenges/:id", element: <AdminChallengeEditor /> },

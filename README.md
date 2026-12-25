@@ -111,6 +111,17 @@ The security posture — the adversaries, what each can reach, and what is defen
 accepted — is in [`THREAT_MODEL.md`](THREAT_MODEL.md); report vulnerabilities via
 [`SECURITY.md`](SECURITY.md).
 
+## Make it yours
+
+Admins change these in the browser, under **Admin → Site** and **Admin → Event**, with no restart:
+
+- Site name, logo, accent color, default light or dark theme, home page content, and footer.
+- Whether sign-up is open, and the maximum team size.
+- Event name, description, dates, and scoreboard freeze.
+
+Beyond that, [plugins](plugins/README.md) add login providers, scoring rules, notifications, and
+challenge types, and [`.env.example`](.env.example) lists every server setting.
+
 ## Hosting it anywhere
 
 The recommended setup is your own Linux server, where the quick start above gives you every

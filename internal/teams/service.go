@@ -22,12 +22,19 @@ import (
 type Service struct {
 	pool    *pgxpool.Pool
 	q       *gen.Queries
-	maxSize int
+	maxSize func(context.Context) (int, error)
 }
 
 // New builds the team service. maxSize is the configured team cap.
 func New(pool *pgxpool.Pool, maxSize int) *Service {
-	return &Service{pool: pool, q: gen.New(pool), maxSize: maxSize}
+	return &Service{pool: pool, q: gen.New(pool), maxSize: func(context.Context) (int, error) { return maxSize, nil }}
+}
+
+// WithMaxSize replaces the fixed cap with one read on every join, so an admin can change it at
+// runtime. Lowering it never removes existing members.
+func (s *Service) WithMaxSize(maxSize func(context.Context) (int, error)) *Service {
+	s.maxSize = maxSize
+	return s
 }
 
 // Team is the domain view of a team plus its members and the caller's role.
@@ -92,6 +99,12 @@ func (s *Service) Join(ctx context.Context, userID uuid.UUID, code string) (Team
 	if t.Banned {
 		return Team{}, apperr.Conflictf("that team is banned")
 	}
+	// Read before the transaction: doing it inside would take a second pooled connection while
+	// holding the first, which can deadlock the pool under a burst of joins.
+	maxSize, err := s.maxSize(ctx)
+	if err != nil {
+		return Team{}, fmt.Errorf("teams: reading team size limit: %w", err)
+	}
 	// Capacity check and insert must be atomic: CountTeamMembers-then-AddTeamMember
 	// is a check-then-act race, so simultaneous joins to the same team each read a
 	// stale count and all insert, overrunning max team size. Lock the team row
@@ -114,7 +127,7 @@ func (s *Service) Join(ctx context.Context, userID uuid.UUID, code string) (Team
 		if lerr != nil {
 			return fmt.Errorf("teams: counting members: %w", lerr)
 		}
-		if int(count) >= s.maxSize {
+		if int(count) >= maxSize {
 			return apperr.Conflictf("that team is full")
 		}
 		if lerr := qtx.AddTeamMember(ctx, gen.AddTeamMemberParams{TeamID: t.ID, UserID: userID}); lerr != nil {

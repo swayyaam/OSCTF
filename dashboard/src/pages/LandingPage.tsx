@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEvent, useMe } from "../api/hooks";
+import { useEvent, useMe, useSite } from "../api/hooks";
 import { useCountdown } from "../lib/time";
 import { Markdown } from "../lib/markdown";
 import { Button } from "../components/ui/button";
@@ -8,6 +8,7 @@ import { Skeleton } from "../components/ui/misc";
 export function LandingPage() {
   const { data: event, isLoading } = useEvent();
   const { data: me } = useMe();
+  const { data: site } = useSite();
 
   if (isLoading || !event) {
     return (
@@ -38,9 +39,11 @@ export function LandingPage() {
           </Link>
         ) : (
           <>
-            <Link to="/register">
-              <Button>Register</Button>
-            </Link>
+            {site?.registration_open !== false && (
+              <Link to="/register">
+                <Button>Register</Button>
+              </Link>
+            )}
             <Link to="/login">
               <Button variant="secondary">Log in</Button>
             </Link>
@@ -50,6 +53,12 @@ export function LandingPage() {
           <Button variant="ghost">Scoreboard</Button>
         </Link>
       </div>
+
+      {site?.home_content && (
+        <div className="border-t border-border pt-8 text-left">
+          <Markdown>{site.home_content}</Markdown>
+        </div>
+      )}
     </div>
   );
 }

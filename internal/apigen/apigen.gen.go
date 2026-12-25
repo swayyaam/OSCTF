@@ -96,6 +96,13 @@ const (
 	ScoringModeStatic  ScoringMode = "static"
 )
 
+// Defines values for SiteTheme.
+const (
+	Dark   SiteTheme = "dark"
+	Light  SiteTheme = "light"
+	System SiteTheme = "system"
+)
+
 // Defines values for TokenScope.
 const (
 	TokenScopeAdmin  TokenScope = "admin"
@@ -903,6 +910,63 @@ type ScoreboardEntry struct {
 // ScoringMode static = fixed value; dynamic = decays with solve count.
 type ScoringMode string
 
+// Site Effective site settings. An empty string means the built-in default applies.
+type Site struct {
+	// AccentColor Accent color as a hex value.
+	AccentColor string `json:"accent_color"`
+
+	// DefaultTheme Color theme for visitors who have not picked one. "system" follows their device.
+	DefaultTheme SiteTheme `json:"default_theme"`
+
+	// FooterText Text shown at the bottom of every page.
+	FooterText string `json:"footer_text"`
+
+	// HomeContent Extra home page content in markdown.
+	HomeContent string `json:"home_content"`
+
+	// Logo Logo image as a base64 data URI.
+	Logo string `json:"logo"`
+
+	// Name Site name.
+	Name string `json:"name"`
+
+	// RegistrationOpen Whether visitors can create an account.
+	RegistrationOpen bool `json:"registration_open"`
+
+	// TeamMaxSize Most members a team may have.
+	TeamMaxSize int `json:"team_max_size"`
+}
+
+// SiteTheme Color theme for visitors who have not picked one. "system" follows their device.
+type SiteTheme string
+
+// SiteUpdateRequest Partial site update. Omitted fields are unchanged.
+type SiteUpdateRequest struct {
+	// AccentColor Accent color such as #6366f1. Empty restores the default.
+	AccentColor *string `json:"accent_color,omitempty"`
+
+	// DefaultTheme Color theme for visitors who have not picked one. "system" follows their device.
+	DefaultTheme *SiteTheme `json:"default_theme,omitempty"`
+
+	// FooterText Text shown at the bottom of every page.
+	FooterText *string `json:"footer_text,omitempty"`
+
+	// HomeContent Extra home page content in markdown.
+	HomeContent *string `json:"home_content,omitempty"`
+
+	// Logo PNG, JPEG, WebP, or SVG image as a base64 data URI of at most 128 KB. Empty removes it.
+	Logo *string `json:"logo,omitempty"`
+
+	// Name Site name.
+	Name *string `json:"name,omitempty"`
+
+	// RegistrationOpen Whether visitors can create an account.
+	RegistrationOpen *bool `json:"registration_open,omitempty"`
+
+	// TeamMaxSize Most members a team may have. Existing larger teams are left as they are.
+	TeamMaxSize *int `json:"team_max_size,omitempty"`
+}
+
 // Solve A scoring solve.
 type Solve struct {
 	// Category Challenge category.
@@ -1449,6 +1513,9 @@ type AdminUploadAttachmentMultipartRequestBody AdminUploadAttachmentMultipartBod
 // AdminUpdateEventJSONRequestBody defines body for AdminUpdateEvent for application/json ContentType.
 type AdminUpdateEventJSONRequestBody = EventUpdateRequest
 
+// AdminUpdateSiteJSONRequestBody defines body for AdminUpdateSite for application/json ContentType.
+type AdminUpdateSiteJSONRequestBody = SiteUpdateRequest
+
 // AdminUpdateTeamJSONRequestBody defines body for AdminUpdateTeam for application/json ContentType.
 type AdminUpdateTeamJSONRequestBody = TeamAdminUpdate
 
@@ -1538,6 +1605,9 @@ type ServerInterface interface {
 	// Hot-reload one plugin
 	// (POST /admin/plugins/{name}/reload)
 	AdminReloadPlugin(w http.ResponseWriter, r *http.Request, name string)
+	// Update site settings
+	// (PATCH /admin/site)
+	AdminUpdateSite(w http.ResponseWriter, r *http.Request)
 	// Dashboard stats
 	// (GET /admin/stats)
 	AdminGetStats(w http.ResponseWriter, r *http.Request)
@@ -1616,6 +1686,9 @@ type ServerInterface interface {
 	// Standings
 	// (GET /scoreboard)
 	GetScoreboard(w http.ResponseWriter, r *http.Request)
+	// Site settings
+	// (GET /site)
+	GetSite(w http.ResponseWriter, r *http.Request)
 	// List teams
 	// (GET /teams)
 	ListTeams(w http.ResponseWriter, r *http.Request)
@@ -1760,6 +1833,12 @@ func (_ Unimplemented) AdminListPlugins(w http.ResponseWriter, r *http.Request) 
 // Hot-reload one plugin
 // (POST /admin/plugins/{name}/reload)
 func (_ Unimplemented) AdminReloadPlugin(w http.ResponseWriter, r *http.Request, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Update site settings
+// (PATCH /admin/site)
+func (_ Unimplemented) AdminUpdateSite(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1916,6 +1995,12 @@ func (_ Unimplemented) GetEvent(w http.ResponseWriter, r *http.Request) {
 // Standings
 // (GET /scoreboard)
 func (_ Unimplemented) GetScoreboard(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Site settings
+// (GET /site)
+func (_ Unimplemented) GetSite(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2589,6 +2674,28 @@ func (siw *ServerInterfaceWrapper) AdminReloadPlugin(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AdminReloadPlugin(w, r, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminUpdateSite operation middleware
+func (siw *ServerInterfaceWrapper) AdminUpdateSite(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, TokenAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminUpdateSite(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3427,6 +3534,20 @@ func (siw *ServerInterfaceWrapper) GetScoreboard(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetSite operation middleware
+func (siw *ServerInterfaceWrapper) GetSite(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSite(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTeams operation middleware
 func (siw *ServerInterfaceWrapper) ListTeams(w http.ResponseWriter, r *http.Request) {
 
@@ -3868,6 +3989,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/admin/plugins/{name}/reload", wrapper.AdminReloadPlugin)
 	})
 	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/admin/site", wrapper.AdminUpdateSite)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/stats", wrapper.AdminGetStats)
 	})
 	r.Group(func(r chi.Router) {
@@ -3944,6 +4068,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scoreboard", wrapper.GetScoreboard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/site", wrapper.GetSite)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/teams", wrapper.ListTeams)
@@ -4997,6 +5124,56 @@ type AdminReloadPlugin503ApplicationProblemPlusJSONResponse struct {
 func (response AdminReloadPlugin503ApplicationProblemPlusJSONResponse) VisitAdminReloadPluginResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(503)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdminUpdateSiteRequestObject struct {
+	Body *AdminUpdateSiteJSONRequestBody
+}
+
+type AdminUpdateSiteResponseObject interface {
+	VisitAdminUpdateSiteResponse(w http.ResponseWriter) error
+}
+
+type AdminUpdateSite200JSONResponse Site
+
+func (response AdminUpdateSite200JSONResponse) VisitAdminUpdateSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdminUpdateSite401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminUpdateSite401ApplicationProblemPlusJSONResponse) VisitAdminUpdateSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdminUpdateSite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminUpdateSite403ApplicationProblemPlusJSONResponse) VisitAdminUpdateSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AdminUpdateSite422ApplicationProblemPlusJSONResponse struct {
+	ValidationApplicationProblemPlusJSONResponse
+}
+
+func (response AdminUpdateSite422ApplicationProblemPlusJSONResponse) VisitAdminUpdateSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -6216,6 +6393,22 @@ func (response GetScoreboard200JSONResponse) VisitGetScoreboardResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetSiteRequestObject struct {
+}
+
+type GetSiteResponseObject interface {
+	VisitGetSiteResponse(w http.ResponseWriter) error
+}
+
+type GetSite200JSONResponse Site
+
+func (response GetSite200JSONResponse) VisitGetSiteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type ListTeamsRequestObject struct {
 }
 
@@ -6752,6 +6945,9 @@ type StrictServerInterface interface {
 	// Hot-reload one plugin
 	// (POST /admin/plugins/{name}/reload)
 	AdminReloadPlugin(ctx context.Context, request AdminReloadPluginRequestObject) (AdminReloadPluginResponseObject, error)
+	// Update site settings
+	// (PATCH /admin/site)
+	AdminUpdateSite(ctx context.Context, request AdminUpdateSiteRequestObject) (AdminUpdateSiteResponseObject, error)
 	// Dashboard stats
 	// (GET /admin/stats)
 	AdminGetStats(ctx context.Context, request AdminGetStatsRequestObject) (AdminGetStatsResponseObject, error)
@@ -6830,6 +7026,9 @@ type StrictServerInterface interface {
 	// Standings
 	// (GET /scoreboard)
 	GetScoreboard(ctx context.Context, request GetScoreboardRequestObject) (GetScoreboardResponseObject, error)
+	// Site settings
+	// (GET /site)
+	GetSite(ctx context.Context, request GetSiteRequestObject) (GetSiteResponseObject, error)
 	// List teams
 	// (GET /teams)
 	ListTeams(ctx context.Context, request ListTeamsRequestObject) (ListTeamsResponseObject, error)
@@ -7376,6 +7575,37 @@ func (sh *strictHandler) AdminReloadPlugin(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AdminReloadPluginResponseObject); ok {
 		if err := validResponse.VisitAdminReloadPluginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminUpdateSite operation middleware
+func (sh *strictHandler) AdminUpdateSite(w http.ResponseWriter, r *http.Request) {
+	var request AdminUpdateSiteRequestObject
+
+	var body AdminUpdateSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AdminUpdateSite(ctx, request.(AdminUpdateSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminUpdateSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminUpdateSiteResponseObject); ok {
+		if err := validResponse.VisitAdminUpdateSiteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -8082,6 +8312,30 @@ func (sh *strictHandler) GetScoreboard(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetScoreboardResponseObject); ok {
 		if err := validResponse.VisitGetScoreboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSite operation middleware
+func (sh *strictHandler) GetSite(w http.ResponseWriter, r *http.Request) {
+	var request GetSiteRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSite(ctx, request.(GetSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteResponseObject); ok {
+		if err := validResponse.VisitGetSiteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

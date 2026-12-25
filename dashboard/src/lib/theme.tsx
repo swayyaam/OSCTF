@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useSite } from "../api/hooks";
 
 type Theme = "light" | "dark";
 
@@ -9,22 +10,30 @@ interface ThemeContext {
 
 const Ctx = createContext<ThemeContext | null>(null);
 
-function initialTheme(): Theme {
+function storedTheme(): Theme | null {
   const stored = localStorage.getItem("osctf-theme");
-  if (stored === "light" || stored === "dark") return stored;
+  return stored === "light" || stored === "dark" ? stored : null;
+}
+
+function deviceTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  // The visitor's own choice wins; otherwise the site default, then the device setting.
+  const [chosen, setChosen] = useState<Theme | null>(storedTheme);
+  const { data: site } = useSite();
+  const siteTheme = site && site.default_theme !== "system" ? site.default_theme : null;
+  const theme = chosen ?? siteTheme ?? deviceTheme();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("osctf-theme", theme);
   }, [theme]);
 
   const toggle = () => {
-    setTheme((t) => (t === "dark" ? "light" : "dark"));
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem("osctf-theme", next);
+    setChosen(next);
   };
 
   return <Ctx.Provider value={{ theme, toggle }}>{children}</Ctx.Provider>;

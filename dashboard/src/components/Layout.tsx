@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useEvent, useLogout, useMe } from "../api/hooks";
+import { useEvent, useLogout, useMe, useSite } from "../api/hooks";
 import { useTheme } from "../lib/theme";
 import { cn } from "../lib/cn";
+import { applyBranding, DEFAULT_NAME } from "../lib/site";
 
 function NavItem({ to, children }: { to: string; children: string }) {
   return (
@@ -22,16 +24,23 @@ function NavItem({ to, children }: { to: string; children: string }) {
 export function Layout() {
   const { data: me } = useMe();
   const { data: event } = useEvent();
+  const { data: site } = useSite();
   const { theme, toggle } = useTheme();
   const logout = useLogout();
   const navigate = useNavigate();
+  const name = site?.name || event?.name || DEFAULT_NAME;
+
+  useEffect(() => {
+    if (site) applyBranding(site, event?.name);
+  }, [site, event?.name]);
 
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-30 border-b border-border bg-surface/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
-          <NavLink to="/" className="mr-2 font-bold text-text">
-            {event?.name ?? "OSCTF"}
+          <NavLink to="/" className="mr-2 flex items-center gap-2 font-bold text-text">
+            {site?.logo && <img src={site.logo} alt="" className="h-8 max-w-32 object-contain" />}
+            {name}
           </NavLink>
           <nav className="flex items-center gap-1">
             <NavItem to="/challenges">Challenges</NavItem>
@@ -64,7 +73,7 @@ export function Layout() {
             ) : (
               <div className="flex items-center gap-1">
                 <NavItem to="/login">Log in</NavItem>
-                <NavItem to="/register">Register</NavItem>
+                {site?.registration_open !== false && <NavItem to="/register">Register</NavItem>}
               </div>
             )}
           </div>
@@ -73,6 +82,11 @@ export function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
+      {site?.footer_text && (
+        <footer className="border-t border-border px-4 py-4 text-center text-sm text-text-muted">
+          {site.footer_text}
+        </footer>
+      )}
     </div>
   );
 }

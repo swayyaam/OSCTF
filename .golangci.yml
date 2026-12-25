@@ -117,6 +117,8 @@ linters:
               desc: a foundational service must not import any other domain service
             - pkg: github.com/swayyaam/OSCTF/internal/scoreboard
               desc: a foundational service must not import any other domain service
+            - pkg: github.com/swayyaam/OSCTF/internal/site
+              desc: a foundational service must not import any other domain service
         foundational-events:
           files: ["**/internal/events/**", "!$test"]
           deny: *all-domain-services
@@ -135,6 +137,11 @@ linters:
               desc: domain services must not import one another (depend on foundational auth/events instead)
             - pkg: github.com/swayyaam/OSCTF/internal/scoreboard
               desc: domain services must not import one another (depend on foundational auth/events instead)
+            - pkg: github.com/swayyaam/OSCTF/internal/site
+              desc: domain services must not import one another (depend on foundational auth/events instead)
+        service-site:
+          files: ["**/internal/site/**", "!$test"]
+          deny: *peer-services
         service-teams:
           files: ["**/internal/teams/**", "!$test"]
           deny: *peer-services

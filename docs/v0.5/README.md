@@ -1,6 +1,19 @@
 # v0.5 — Multi-Event (Scale, part 2)
 
-> Status: **planned stub — not yet build-ready.** Scope below is inherited from the roadmap in [`../project-desc.md`](../project-desc.md#L184). Do not start building from this file; first expand it into full topic docs following the [`../v0.1/`](../v0.1/README.md) template.
+> Status: **in design.** Step 1 is specified in [`01-event-foundation.md`](01-event-foundation.md); the other steps are not specified yet.
+
+## Plan
+
+| Step | What |
+|---|---|
+| 1. [Foundation](01-event-foundation.md) | Every challenge, team, submission and scoreboard belongs to one event. |
+| 2. Events in the app | Event list, an address per event, creating, copying and archiving events. |
+| 3. Organizer role | Someone who runs one event without control of the whole site. |
+| 4. Customizations | Per-event pages, categories, divisions, hints, announcements and scoreboard visibility. |
+
+Two changes from the original roadmap: this work no longer waits for the Kubernetes runtime (v0.4),
+and it has events and organizers but no separate organizations or tenants. The sections below are
+the original roadmap text, kept for reference.
 
 ## Theme
 

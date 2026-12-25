@@ -4,8 +4,10 @@ import (
 	"archive/tar"
 	"bytes"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -21,7 +23,8 @@ func writeChallenge(t *testing.T, root, slug string, extra map[string]string) st
 	body := "slug: " + slug + "\ntitle: T\ncategory: web\nflag: osctf{x}\nscoring: static\npoints_initial: 100\n"
 	if len(extra) > 0 {
 		body += "files:\n"
-		for name := range extra {
+		// Sorted: map order is random, and it would make "identical" challenges differ.
+		for _, name := range slices.Sorted(maps.Keys(extra)) {
 			body += "  - " + name + "\n"
 		}
 	}

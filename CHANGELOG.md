@@ -3,6 +3,14 @@
 All notable changes to OSCTF are recorded here. Versions before v1.0 make no API
 stability promises (see [`docs/project-desc.md`](docs/project-desc.md)).
 
+## Unreleased
+
+### Fixed
+
+- The admin Plugins page crashed when no plugins were installed.
+- A page that crashes now shows a plain error page with the menu still in place, instead of a
+  developer stack trace.
+
 ## v0.3.0 — Plugin-first, and a stable API
 
 The version that makes **plugin-first** real. Until now every extensible interface had exactly

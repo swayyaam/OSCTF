@@ -1,0 +1,10 @@
+{
+  "plugins": [
+    {
+      "name": "discord",
+      "reason": "missing webhook_url",
+      "state": "failed",
+      "type": "notification"
+    }
+  ]
+}

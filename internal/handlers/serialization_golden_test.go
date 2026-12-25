@@ -32,6 +32,7 @@ import (
 
 	"github.com/swayyaam/OSCTF/internal/apigen"
 	"github.com/swayyaam/OSCTF/internal/challenges"
+	"github.com/swayyaam/OSCTF/internal/plugin"
 	"github.com/swayyaam/OSCTF/internal/scoreboard"
 	"github.com/swayyaam/OSCTF/internal/teams"
 )
@@ -89,7 +90,7 @@ func goldenJSON(t *testing.T, name string, v any) []byte {
 var arrayKeys = map[string]bool{
 	"items": true, "standings": true, "members": true, "solves": true,
 	"attachments": true, "writable_paths": true, "unadopted": true,
-	"unadopted_networks": true,
+	"unadopted_networks": true, "plugins": true,
 }
 var objectKeys = map[string]bool{"container_env": true, "type_config": true}
 
@@ -136,6 +137,7 @@ func TestGoldenEmpty(t *testing.T) {
 		{"challenge_admin.empty", toChallengeAdmin(challenges.Full{})},
 		{"challenge_detail.empty", toChallengeDetail(challenges.Detail{})},
 		{"team_mine.empty", toTeamMine(teams.Team{})},
+		{"admin_plugin_list.empty", toAdminPluginList(nil)},
 
 		// Inline page wrappers: pin the intended empty wire form ([] items).
 		// The handler's own make() guard is exercised end-to-end in the
@@ -185,6 +187,9 @@ func TestGoldenFull(t *testing.T) {
 				LastSolveAt: tptr(goldenTime), Solves: 3, Banned: false,
 			}},
 		}},
+		{"admin_plugin_list.full", toAdminPluginList([]plugin.PluginStatus{
+			{Name: "discord", Type: "notification", State: "failed", Reason: "missing webhook_url"},
+		})},
 		{"challenge_admin.full", apigen.ChallengeAdmin{
 			Id: uidN(3), Slug: "sqli", Title: "SQL Injection", Category: apigen.Category("web"),
 			Description: "desc", Difficulty: diffPtr(sptr("medium")), Kind: apigen.ChallengeKind("container"),

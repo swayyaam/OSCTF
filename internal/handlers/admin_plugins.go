@@ -17,18 +17,24 @@ func (s *Server) AdminListPlugins(ctx context.Context, _ apigen.AdminListPlugins
 	if _, err := s.requireAdmin(ctx); err != nil {
 		return nil, err
 	}
-	var list []apigen.AdminPluginStatus
+	var statuses []plugin.PluginStatus
 	if s.d.PluginSnapshot != nil {
-		for _, p := range s.d.PluginSnapshot() {
-			ps := apigen.AdminPluginStatus{Name: p.Name, Type: p.Type, State: p.State}
-			if p.Reason != "" {
-				r := p.Reason
-				ps.Reason = &r
-			}
-			list = append(list, ps)
-		}
+		statuses = s.d.PluginSnapshot()
 	}
-	return apigen.AdminListPlugins200JSONResponse(apigen.AdminPluginList{Plugins: list}), nil
+	return apigen.AdminListPlugins200JSONResponse(toAdminPluginList(statuses)), nil
+}
+
+func toAdminPluginList(statuses []plugin.PluginStatus) apigen.AdminPluginList {
+	list := make([]apigen.AdminPluginStatus, 0, len(statuses)) // never nil: the wire form must be []
+	for _, p := range statuses {
+		ps := apigen.AdminPluginStatus{Name: p.Name, Type: p.Type, State: p.State}
+		if p.Reason != "" {
+			r := p.Reason
+			ps.Reason = &r
+		}
+		list = append(list, ps)
+	}
+	return apigen.AdminPluginList{Plugins: list}
 }
 
 // AdminReloadPlugin hot-reloads one plugin: a new instance is launched, swapped in once ready,

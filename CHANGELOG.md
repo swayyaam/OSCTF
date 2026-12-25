@@ -5,6 +5,14 @@ stability promises (see [`docs/project-desc.md`](docs/project-desc.md)).
 
 ## Unreleased
 
+### Added
+
+- **OSCTF can be hosted without Docker.** `OSCTF_RUNTIME=none` runs the whole platform except
+  container challenges, whose start requests are refused with a clear 503. The default is still
+  `docker`. See [`docs/guides/hosting.md`](docs/guides/hosting.md).
+- The server listens on `PORT` when the host assigns one and `OSCTF_HTTP_ADDR` is unset.
+- `OSCTF_S3_ENDPOINT` accepts an `http(s)://` URL; its scheme decides whether TLS is used.
+
 ### Fixed
 
 - The admin Plugins page crashed when no plugins were installed.

@@ -1,6 +1,6 @@
 # Security Policy
 
-OSCTF is software other people self-host, so vulnerabilities are handled privately and
+OSCTF is software other people host, so vulnerabilities are handled privately and
 disclosed in coordination — please do **not** open a public issue for one.
 
 ## Reporting a vulnerability

@@ -37,10 +37,10 @@ Named volumes: `pgdata`, `miniodata`.
 |---|---|---|---|
 | `OSCTF_BASE_URL` | `http://localhost:8080` | ✔ | Public origin; drives cookie Secure flag, Origin check, `{host}` in connection templates |
 | `OSCTF_PUBLIC_HOST` | host of BASE_URL | — | Override host used in challenge connection info (e.g. a separate IP for challenges) |
-| `OSCTF_HTTP_ADDR` | `:8080` | — | Listen address |
+| `OSCTF_HTTP_ADDR` | `:$PORT`, else `:8080` | — | Listen address. `PORT` is read only when this is unset |
 | `OSCTF_DATABASE_URL` | compose-internal DSN | ✔ | `postgres://osctf:...@postgres:5432/osctf?sslmode=disable` |
 | `OSCTF_REDIS_URL` | `redis://redis:6379/0` | ✔ | |
-| `OSCTF_S3_ENDPOINT` | `minio:9000` | ✔ | |
+| `OSCTF_S3_ENDPOINT` | `minio:9000` | ✔ | `host[:port]`, or an `http(s)://` URL whose scheme overrides `OSCTF_S3_USE_SSL` |
 | `OSCTF_S3_ACCESS_KEY` / `OSCTF_S3_SECRET_KEY` | dev defaults | ✔ | Compose passes the same values to the minio service |
 | `OSCTF_S3_BUCKET` | `osctf` | — | Created on boot if missing |
 | `OSCTF_S3_USE_SSL` | `false` | — | |
@@ -50,6 +50,7 @@ Named volumes: `pgdata`, `miniodata`.
 | `OSCTF_TEAM_MAX_SIZE` | `4` | — | |
 | `OSCTF_MAX_ATTACHMENT_MB` | `100` | — | |
 | `OSCTF_PORT_RANGE_START` / `OSCTF_PORT_RANGE_END` | `30000` / `30999` | — | Challenge host ports — **must be reachable/open on the host firewall**; the install guide says so |
+| `OSCTF_RUNTIME` | `docker` | — | Where container challenges run: `docker`, or `none` for a host without Docker ([hosting guide](../guides/hosting.md)) |
 | `OSCTF_DOCKER_HOST` | *(empty = SDK default)* | — | Alternate docker endpoint |
 | `OSCTF_SEED_EXAMPLES` | `true` | — | Seed the 8 example challenges on first boot |
 | `OSCTF_TRUST_PROXY` | `false` | — | Honor X-Forwarded-For / X-Forwarded-Proto (set true behind the caddy profile or any proxy). See **Reverse proxies & client IP** below |

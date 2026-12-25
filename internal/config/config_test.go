@@ -171,3 +171,86 @@ func TestAPIV0SunsetDefaultAndPassed(t *testing.T) {
 		t.Errorf("APIV0Sunset override = %v, want 2030-06-01", got)
 	}
 }
+
+// TestLoadListenAddr: most application hosts assign the port through PORT. An explicit
+// OSCTF_HTTP_ADDR still wins, so existing deployments keep their address.
+func TestLoadListenAddr(t *testing.T) {
+	for _, tc := range []struct{ name, port, addr, want string }{
+		{"neither set", "", "", ":8080"},
+		{"host-assigned PORT", "3000", "", ":3000"},
+		{"explicit address wins", "3000", "127.0.0.1:9999", "127.0.0.1:9999"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setRequired(t)
+			t.Setenv("PORT", tc.port)
+			t.Setenv("OSCTF_HTTP_ADDR", tc.addr)
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.HTTPAddr != tc.want {
+				t.Errorf("HTTPAddr = %q, want %q", cfg.HTTPAddr, tc.want)
+			}
+		})
+	}
+	for _, bad := range []string{"70000", "-1", "http"} {
+		setRequired(t)
+		t.Setenv("PORT", bad)
+		t.Setenv("OSCTF_HTTP_ADDR", "")
+		if _, err := Load(); err == nil {
+			t.Errorf("Load() accepted PORT=%q", bad)
+		}
+	}
+}
+
+// TestLoadS3EndpointURL: managed stores hand out an https:// URL, while the S3 client wants a
+// bare host. The scheme decides TLS, so an https endpoint can never be dialled in plaintext.
+func TestLoadS3EndpointURL(t *testing.T) {
+	for _, tc := range []struct {
+		endpoint, useSSL, wantHost string
+		wantSSL                    bool
+	}{
+		{"minio:9000", "false", "minio:9000", false},
+		{"s3.example.com", "true", "s3.example.com", true},
+		{"https://s3.example.com", "false", "s3.example.com", true},
+		{"https://s3.example.com/", "false", "s3.example.com", true},
+		{"http://minio:9000", "true", "minio:9000", false},
+	} {
+		setRequired(t)
+		t.Setenv("OSCTF_S3_ENDPOINT", tc.endpoint)
+		t.Setenv("OSCTF_S3_USE_SSL", tc.useSSL)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load(%q): %v", tc.endpoint, err)
+		}
+		if cfg.S3Endpoint != tc.wantHost || cfg.S3UseSSL != tc.wantSSL {
+			t.Errorf("%q: got (%q, ssl=%v), want (%q, ssl=%v)", tc.endpoint, cfg.S3Endpoint, cfg.S3UseSSL, tc.wantHost, tc.wantSSL)
+		}
+	}
+	for _, bad := range []string{"https://s3.example.com/my-bucket", "ftp://s3.example.com", "https://"} {
+		setRequired(t)
+		t.Setenv("OSCTF_S3_ENDPOINT", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("Load() accepted OSCTF_S3_ENDPOINT=%q", bad)
+		}
+	}
+}
+
+func TestLoadRuntime(t *testing.T) {
+	for env, want := range map[string]string{"": RuntimeDocker, "docker": RuntimeDocker, "none": RuntimeNone} {
+		setRequired(t)
+		t.Setenv("OSCTF_RUNTIME", env)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("Load(%q): %v", env, err)
+		}
+		if cfg.Runtime != want {
+			t.Errorf("OSCTF_RUNTIME=%q: got %q, want %q", env, cfg.Runtime, want)
+		}
+	}
+	setRequired(t)
+	t.Setenv("OSCTF_RUNTIME", "kubernetes")
+	if _, err := Load(); err == nil {
+		t.Error("Load() accepted an unknown OSCTF_RUNTIME")
+	}
+}

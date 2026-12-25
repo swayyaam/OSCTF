@@ -370,42 +370,23 @@ func cmdServe(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	go func() { defer bgWG.Done(); hub.Run(ctx) }()
 	scoreboardSvc.SetBroadcaster(func(s scoreboard.Snapshot) { hub.BroadcastScoreboard(handlers.ToScoreboard(s)) })
 
-	dockerRT, err := runtime.NewDockerRuntime(q, log, cfg.DockerHost)
+	challengeRT, err := newChallengeRuntime(cfg, q, log)
 	if err != nil {
 		return err
 	}
-	rtMgr := runtime.NewManager(dockerRT, q, cfg.PublicHost, cfg.PortRangeStart, cfg.PortRangeEnd)
-	if rerr := rtMgr.Reconcile(ctx); rerr != nil {
-		log.Warn("initial runtime reconcile failed", "error", rerr.Error())
-	} else {
-		log.Info("runtime reconciled")
-	}
-	// Isolation gate (#2): container deploys fail closed until the boot self-check reports isolation
-	// enforced, unless the operator overrides it. Configure the gate up front (logs loudly if the
-	// override is set), then run the self-check async — it feeds the verdict to the gate. Native
-	// Linux Docker isolates per-team instances; Docker Desktop's VM does not once a host port is
-	// published (which every instance does).
-	rtMgr.ConfigureIsolationGate(cfg.AllowUnisolatedInstances, log)
-	go func() {
-		isolated, ierr := rtMgr.VerifyIsolation(ctx)
-		switch {
-		case ierr != nil:
-			// Leave the verdict UNKNOWN → container deploys stay fail-closed until this resolves or
-			// the override is set. This is louder than before because it now gates deploys.
-			log.Warn("network isolation self-check could not run; treating isolation as UNVERIFIED — "+
-				"container challenges are refused until this resolves or OSCTF_ALLOW_UNISOLATED_INSTANCES "+
-				"is set (docs/v0.2/03-runtime.md)", "error", ierr.Error())
-		case !isolated:
-			rtMgr.RecordIsolationVerdict(false)
-			log.Warn("SECURITY: this Docker daemon does NOT enforce network isolation between " +
-				"per-team challenge instances — one team can reach another team's container. Container " +
-				"challenges are REFUSED unless OSCTF_ALLOW_UNISOLATED_INSTANCES is set. This is expected " +
-				"on Docker Desktop; run per-team challenges on native Linux Docker (docs/v0.2/03-runtime.md).")
-		default:
-			rtMgr.RecordIsolationVerdict(true)
-			log.Info("network isolation self-check passed: per-team instances are isolated")
+	rtMgr := runtime.NewManager(challengeRT, q, cfg.PublicHost, cfg.PortRangeStart, cfg.PortRangeEnd)
+	if cfg.Runtime == config.RuntimeNone {
+		log.Info("container challenges are disabled (OSCTF_RUNTIME=none)")
+		// Rows from an earlier docker-backed run cannot be torn down from here.
+		if left, lerr := rtMgr.ListAll(ctx); lerr != nil {
+			log.Warn("could not check for leftover challenge instances", "error", lerr.Error())
+		} else if len(left) > 0 {
+			log.Warn("challenge instances from a previous Docker configuration are still recorded and cannot be "+
+				"managed with OSCTF_RUNTIME=none; switch back to docker and destroy them first", "count", len(left))
 		}
-	}()
+	} else {
+		startDockerChecks(ctx, cfg, rtMgr, log)
+	}
 	sched := scheduler.New(rtMgr, q, eventsSvc, flags.NewGenerator(cfg.FlagPrefix), auditLog, clk, log, scheduler.Config{
 		TTL: cfg.InstanceTTL, Extend: cfg.InstanceExtend, MaxTTL: cfg.InstanceMaxTTL, Quota: cfg.TeamInstanceQuota,
 		ReapAfter: cfg.InstanceReapAfter,
@@ -564,6 +545,50 @@ func cmdServe(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		log.Info("shutdown complete")
 		return nil
 	}
+}
+
+// newChallengeRuntime picks where container challenges run.
+func newChallengeRuntime(cfg *config.Config, q *gen.Queries, log *slog.Logger) (runtime.ChallengeRuntime, error) {
+	if cfg.Runtime == config.RuntimeNone {
+		return runtime.NewNoneRuntime(), nil
+	}
+	return runtime.NewDockerRuntime(q, log, cfg.DockerHost)
+}
+
+// startDockerChecks aligns tracked instances with the daemon, then arms the isolation gate and
+// starts the self-check that feeds it.
+func startDockerChecks(ctx context.Context, cfg *config.Config, rtMgr *runtime.Manager, log *slog.Logger) {
+	if rerr := rtMgr.Reconcile(ctx); rerr != nil {
+		log.Warn("initial runtime reconcile failed", "error", rerr.Error())
+	} else {
+		log.Info("runtime reconciled")
+	}
+	// Isolation gate (#2): container deploys fail closed until the boot self-check reports isolation
+	// enforced, unless the operator overrides it. Configure the gate up front (logs loudly if the
+	// override is set), then run the self-check async — it feeds the verdict to the gate. Native
+	// Linux Docker isolates per-team instances; Docker Desktop's VM does not once a host port is
+	// published (which every instance does).
+	rtMgr.ConfigureIsolationGate(cfg.AllowUnisolatedInstances, log)
+	go func() {
+		isolated, ierr := rtMgr.VerifyIsolation(ctx)
+		switch {
+		case ierr != nil:
+			// Leave the verdict UNKNOWN → container deploys stay fail-closed until this resolves or
+			// the override is set. This is louder than before because it now gates deploys.
+			log.Warn("network isolation self-check could not run; treating isolation as UNVERIFIED — "+
+				"container challenges are refused until this resolves or OSCTF_ALLOW_UNISOLATED_INSTANCES "+
+				"is set (docs/v0.2/03-runtime.md)", "error", ierr.Error())
+		case !isolated:
+			rtMgr.RecordIsolationVerdict(false)
+			log.Warn("SECURITY: this Docker daemon does NOT enforce network isolation between " +
+				"per-team challenge instances — one team can reach another team's container. Container " +
+				"challenges are REFUSED unless OSCTF_ALLOW_UNISOLATED_INSTANCES is set. This is expected " +
+				"on Docker Desktop; run per-team challenges on native Linux Docker (docs/v0.2/03-runtime.md).")
+		default:
+			rtMgr.RecordIsolationVerdict(true)
+			log.Info("network isolation self-check passed: per-team instances are isolated")
+		}
+	}()
 }
 
 // waitBounded waits for wg, returning true if it finished within d and false on

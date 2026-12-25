@@ -1,18 +1,21 @@
 # Install & Operate OSCTF
 
+> This guide puts everything on your own server with Docker Compose. To run OSCTF on an application
+> host with managed datastores, see [Host OSCTF anywhere](hosting.md).
+
 This guide takes you from a clean machine to a running CTF. Every step is
 copy-pasteable and non-interactive.
 
 ## Requirements
 
-- A Linux or macOS host with **Docker** (Engine 24+) and the **Docker Compose**
+- A Linux server with **Docker** (Engine 24+) and the **Docker Compose**
   plugin.
 - **A dedicated VM is strongly recommended.** OSCTF mounts the host Docker socket
   to run challenge containers, which is **root-equivalent on the host**. Do not
   run events on a machine you care about.
 - Sizing: ~2 vCPU / 4 GB for the platform stack at 100 participants. Challenge
   containers are extra — budget `sum(mem_limit_mb)` across deployed challenges.
-- Open the challenge host-port range on your firewall (default `30000–30999`).
+- Open the challenge host-port range on your firewall (default `30000–32767`).
 
 ## 1. Get the code and configure
 

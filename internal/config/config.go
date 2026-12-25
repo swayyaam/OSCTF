@@ -12,16 +12,26 @@ import (
 	"github.com/caarlos0/env/v11"
 )
 
+// Values of OSCTF_RUNTIME: where container challenges run.
+const (
+	RuntimeDocker = "docker" // a Docker daemon (local socket or OSCTF_DOCKER_HOST)
+	RuntimeNone   = "none"   // no container challenges; runs on hosts without Docker
+)
+
 // Config is the fully-resolved configuration. Field docs point at the env var.
 // The complete reference lives in docs/v0.1/10-deployment.md.
 type Config struct {
 	BaseURL    string `env:"OSCTF_BASE_URL,required"` // public origin
 	PublicHost string `env:"OSCTF_PUBLIC_HOST"`       // host used in connection info; derived if empty
-	HTTPAddr   string `env:"OSCTF_HTTP_ADDR" envDefault:":8080"`
+	// HTTPAddr is the listen address. Empty resolves to :$PORT when the host assigns one (the
+	// convention on most application platforms), else :8080.
+	HTTPAddr string `env:"OSCTF_HTTP_ADDR"`
+	Port     int    `env:"PORT"`
 
 	DatabaseURL string `env:"OSCTF_DATABASE_URL,required"`
 	RedisURL    string `env:"OSCTF_REDIS_URL,required"`
 
+	// S3Endpoint is host[:port], or an http(s):// URL whose scheme then decides S3UseSSL.
 	S3Endpoint  string `env:"OSCTF_S3_ENDPOINT,required"`
 	S3AccessKey string `env:"OSCTF_S3_ACCESS_KEY,required"`
 	S3SecretKey string `env:"OSCTF_S3_SECRET_KEY,required"`
@@ -97,6 +107,7 @@ type Config struct {
 	InstanceReapAfter time.Duration `env:"OSCTF_INSTANCE_REAP_AFTER" envDefault:"900s"` // reap stuck pending/error rows older than this (frees leaked ports)
 	FlagPrefix        string        `env:"OSCTF_FLAG_PREFIX" envDefault:"osctf"`        // per-instance flag prefix
 
+	Runtime      string `env:"OSCTF_RUNTIME" envDefault:"docker"` // docker | none
 	DockerHost   string `env:"OSCTF_DOCKER_HOST"`
 	SeedExamples bool   `env:"OSCTF_SEED_EXAMPLES" envDefault:"true"`
 	ExamplesDir  string `env:"OSCTF_EXAMPLES_DIR" envDefault:"examples"`
@@ -198,6 +209,29 @@ func (c *Config) finalize() error {
 		if c.PublicHost == "" {
 			c.PublicHost = u.Hostname()
 		}
+	}
+
+	if c.Port < 0 || c.Port > 65535 {
+		problems = append(problems, "PORT must be between 1 and 65535")
+	}
+	if c.HTTPAddr == "" {
+		c.HTTPAddr = ":8080"
+		if c.Port != 0 {
+			c.HTTPAddr = fmt.Sprintf(":%d", c.Port)
+		}
+	}
+	if strings.Contains(c.S3Endpoint, "://") {
+		s3, err := url.Parse(c.S3Endpoint)
+		if err != nil || (s3.Scheme != "http" && s3.Scheme != "https") || s3.Host == "" || strings.Trim(s3.Path, "/") != "" {
+			problems = append(problems, "OSCTF_S3_ENDPOINT must be host[:port] or an http(s) URL without a path (the bucket goes in OSCTF_S3_BUCKET)")
+		} else {
+			c.S3Endpoint, c.S3UseSSL = s3.Host, s3.Scheme == "https"
+		}
+	}
+	switch c.Runtime {
+	case RuntimeDocker, RuntimeNone:
+	default:
+		problems = append(problems, "OSCTF_RUNTIME must be 'docker' or 'none'")
 	}
 
 	if c.PortRangeStart < 1 || c.PortRangeEnd > 65535 || c.PortRangeStart > c.PortRangeEnd {

@@ -5,7 +5,7 @@
 
 ## One-liner
 
-An open-source, self-hostable platform for cybersecurity competitions, hands-on labs, workshops, and security training — deployable anywhere with a single command.
+An open-source platform for cybersecurity competitions, hands-on labs, workshops, and security training — a proper service that anyone can host, ideally on their own server, and shape into their own.
 
 ## Positioning
 
@@ -17,7 +17,7 @@ CTFs are the entry point; the durable value is being the infrastructure layer th
 
 ## Mission
 
-Most cybersecurity communities, universities, and organizations struggle to run CTFs because existing platforms are difficult to deploy, difficult to customize, or limited in scope. This project aims to become the **open infrastructure layer for cybersecurity education** — a modern, extensible platform that anyone can self-host, extend, and contribute to.
+Most cybersecurity communities, universities, and organizations struggle to run CTFs because existing platforms are difficult to deploy, difficult to customize, or limited in scope. This project aims to become the **open infrastructure layer for cybersecurity education** — a modern, extensible platform that anyone can host, extend, and contribute to.
 
 It should make deployment, management, and participation straightforward whether the event is a university CTF, a security workshop, a classroom lab, an internal company training, or a national competition.
 
@@ -27,9 +27,15 @@ It should make deployment, management, and participation straightforward whether
 
 Every architectural decision gets checked against these.
 
-## 1. Self-host first
+## 1. A service you host and make your own
 
-Everything runs locally. The golden path is:
+OSCTF is an ordinary web application: one image, configured by environment variables, with its state in Postgres, Redis, and S3-compatible storage. It must run on any host that can run a container, with managed or self-run datastores, and must not assume a particular machine, a local Docker socket, or a fixed port. Challenge containers are an optional capability of a deployment, not a requirement to boot.
+
+The recommended home is the organizer's own Linux server, where every feature works. A personal computer is a development environment, not a deployment target.
+
+Organizers make it theirs without editing code: anything a site owner would reasonably change belongs in the admin panel and takes effect immediately. Environment variables are for wiring and secrets, and plugins are for new behavior.
+
+On a server, the whole stack starts with:
 
 ```bash
 git clone <repo> && docker compose up
@@ -55,7 +61,7 @@ Every deployable challenge is isolated in its own container. The platform abstra
 
 ## 6. Cloud native
 
-The same application code runs on Docker Compose (laptop, small event), Kubernetes (large event, university infrastructure), and potentially Nomad later. Scaling is a deployment concern, not an application rewrite.
+The same application code runs on Docker Compose (one server, small event), Kubernetes (large event, university infrastructure), and potentially Nomad later. Scaling is a deployment concern, not an application rewrite.
 
 ## 7. AI native
 
@@ -251,7 +257,7 @@ Split out from v0.3 because it is a **separate product surface**: it depends on 
 
 ## Phase 4 — Scale (v0.4–v0.x)
 
-**Theme: the same code, from laptop to cluster.** Likely two releases:
+**Theme: the same code, from one server to a cluster.** Likely two releases:
 
 - **v0.4 — Kubernetes runtime:** a K8s backend for the challenge runtime interface, the operator (challenge/instance CRDs), Helm charts, horizontal scaling of the API behind a load balancer, externalized state (managed Postgres/Redis support)
 - **v0.5 — Multi-event:** multiple concurrent events on one deployment, org/tenant boundaries, per-event isolation of challenges, teams, and scoreboards
@@ -316,7 +322,7 @@ Community process borrows from Rust/Kubernetes/React: every major feature starts
 
 > **Build the Kubernetes of cybersecurity training infrastructure.**
 
-Not because it should be as complex as Kubernetes, but because it should become the **standard foundation** that universities, communities, companies, and organizers build upon. The same platform and APIs should serve someone running a workshop on a laptop and a national competition on a cluster with thousands of participants.
+Not because it should be as complex as Kubernetes, but because it should become the **standard foundation** that universities, communities, companies, and organizers build upon. The same platform and APIs should serve someone running a workshop on one server and a national competition on a cluster with thousands of participants.
 
 That is a larger and more durable vision than "an open-source CTF platform," and it gives every architectural decision a direction.
 

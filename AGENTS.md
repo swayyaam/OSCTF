@@ -5,7 +5,9 @@
 
 ## What this is
 
-OSCTF is a self-hostable platform for cybersecurity competitions and training. v0.1 (the
+OSCTF is a customizable service for cybersecurity competitions and training that anyone can
+host, ideally on their own server
+(see [`docs/guides/hosting.md`](docs/guides/hosting.md)). v0.1 (the
 current target) lets one person host a real CTF for ~100 participants on a single server.
 The authoritative build spec is [`docs/v0.1/`](docs/v0.1/README.md); the vision is
 [`docs/project-desc.md`](docs/project-desc.md).
@@ -238,6 +240,9 @@ disk, or a CPU-bound hash.
   are a Docker-only concept, so a fake network model would exercise trivial fake code,
   not the real `NetworkRemove`/inspect path — that path is what `dockerint` covers. To
   strengthen network coverage, add `dockerint` tests (real bridges), not fake modelling.
+- **Do not make the platform require Docker to boot or serve.** `OSCTF_RUNTIME=none` runs it on hosts
+  with no daemon; deploys are then refused in `runtime.Manager` before any row is allocated
+  (`runtime.TestNoneRuntimeRefusesDeploysBeforeTouchingState`). `docker` is the default.
 - **Playwright e2e runs with `workers: 1`** — the flows mutate one shared global event
   (window/freeze) and must not run concurrently.
 - Registration is rate-limited per IP (`OSCTF_REGISTER_IP_BURST`, default **500** per

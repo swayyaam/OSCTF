@@ -145,6 +145,9 @@ type DeployReq struct {
 
 // Deploy provisions (or returns the running) shared instance for a container challenge.
 func (m *Manager) Deploy(ctx context.Context, challengeID uuid.UUID) (Instance, error) {
+	if err := m.runtimeGate(); err != nil {
+		return Instance{}, err
+	}
 	ch, err := m.getContainerChallenge(ctx, challengeID)
 	if err != nil {
 		return Instance{}, err
@@ -242,6 +245,9 @@ func (m *Manager) InstanceForChallenge(ctx context.Context, challengeID uuid.UUI
 // The scheduler owns quota, flag generation, and TTL; the Manager owns rows,
 // ports, networks, and hardening.
 func (m *Manager) DeployForTeam(ctx context.Context, req DeployReq) (Instance, error) {
+	if err := m.runtimeGate(); err != nil {
+		return Instance{}, err
+	}
 	// Fail closed before touching the DB or the daemon: a container instance must not start on a
 	// daemon that cannot isolate it from other teams (unless explicitly overridden). #2.
 	if err := m.isolationGate(); err != nil {

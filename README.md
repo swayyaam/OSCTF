@@ -1,6 +1,7 @@
 # OSCTF
 
-An open, self-hostable platform for running cybersecurity competitions, labs, and training.
+An open platform for running cybersecurity competitions, labs, and training. Host it on your own server, make it
+look like your own site, and extend it with plugins.
 
 **What makes it different:** most CTF platforms hand every team the *same* shared challenge
 instance. OSCTF gives each team its **own isolated container** — its own port, its own
@@ -110,9 +111,19 @@ The security posture — the adversaries, what each can reach, and what is defen
 accepted — is in [`THREAT_MODEL.md`](THREAT_MODEL.md); report vulnerabilities via
 [`SECURITY.md`](SECURITY.md).
 
+## Hosting it anywhere
+
+The recommended setup is your own Linux server, where the quick start above gives you every
+feature, including per-team challenge containers.
+
+OSCTF is one container image plus Postgres, Redis, and an S3-compatible bucket, so it also runs on
+an application host with managed datastores. Where there is no Docker daemon, set
+`OSCTF_RUNTIME=none`: everything works except challenges that need their own container. Steps and
+limits for both: [`docs/guides/hosting.md`](docs/guides/hosting.md).
+
 ## Running a real event
 
-The quickstart is fine for a local trial; before an actual event, read
+The quick start is enough to try OSCTF out; before an actual event, read
 [`docs/v0.1/10-deployment.md`](docs/v0.1/10-deployment.md). The notes people most often miss:
 
 - **Linux host** — for the per-team isolation above, and set `OSCTF_DOCKER_GID` to the
